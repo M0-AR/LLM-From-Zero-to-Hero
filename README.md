@@ -40,7 +40,7 @@ everything you need: Python basics, data handling, and essential math.
 
 ```bash
 # Clone the repo
-git clone https://github.com/YOUR_USERNAME/LLM-From-Zero-to-Hero
+git clone https://github.com/<your-username>/LLM-From-Zero-to-Hero
 cd LLM-From-Zero-to-Hero
 
 # Create and activate environment
@@ -79,38 +79,44 @@ For environment setup, see [SETUP.md](SETUP.md).
 | Code | None | Run locally, modify, experiment |
 | License | None (unusable) | MIT (free to use, share, fork) |
 | Prerequisites | Assumed Python knowledge | Part 00 teaches from scratch |
-| Self-promotion | 10+ links to author's products | Zero self-promotion |
+ | Self-promotion | 10+ links to author's products | Zero self-promotion |
 
 ## Structure
 
 ```
 LLM-From-Zero-to-Hero/
-├── 00-foundations/          # Prerequisites
+├── 00-foundations/              # Prerequisites
 │   ├── python_for_ml.ipynb
 │   ├── math_essentials.ipynb
 │   └── exercises/
-├── 01-llm-basics/           # Core LLM theory + code
+├── 01-llm-basics/               # Core LLM theory + code
 │   ├── tokenization.ipynb
+│   ├── embeddings.ipynb
 │   ├── attention.ipynb
+│   ├── decoding.ipynb
 │   ├── transformer.ipynb
+│   ├── architectures.ipynb
 │   └── quizzes/
-├── 02-training/             # Fine-tuning, alignment
+├── 02-training/                 # Fine-tuning, alignment
+│   ├── dataset_prep.ipynb
 │   ├── finetuning.ipynb
 │   ├── evaluation.ipynb
+│   ├── alignment.ipynb
 │   └── quantization.ipynb
-├── 03-production/           # RAG, agents, deployment
+├── 03-production/               # RAG, agents, deployment
+│   ├── prompt_engineering.ipynb
 │   ├── rag_pipeline.ipynb
 │   ├── agents.ipynb
+│   ├── inference_optimization.ipynb
 │   └── deployment/
-├── 04-portfolio/            # Capstone projects
-│   ├── project-01-custom-chatbot/
-│   └── project-02-rag-search/
-├── extras/                  # Supplementary guides
-├── images/                  # Local assets
-├── .github/workflows/       # CI
-├── LICENSE                  # MIT
-├── CONTRIBUTING.md          # How to contribute
-└── ROADMAP.md               # Full curriculum plan
+├── 04-portfolio/                # Capstone projects
+│   └── projects.md
+├── extras/                      # Supplementary guides (evaluation, security, MCP)
+├── .github/workflows/           # CI (notebook testing)
+├── requirements.txt             # Core dependencies
+├── LICENSE                      # MIT
+├── CONTRIBUTING.md              # How to contribute
+└── ROADMAP.md                   # Full curriculum plan (8-12 weeks)
 ```
 
 ## License
