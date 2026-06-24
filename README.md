@@ -40,7 +40,7 @@ everything you need: Python basics, data handling, and essential math.
 
 ```bash
 # Clone the repo
-git clone https://github.com/<your-username>/LLM-From-Zero-to-Hero
+git clone https://github.com/M0-AR/LLM-From-Zero-to-Hero
 cd LLM-From-Zero-to-Hero
 
 # Create and activate environment
