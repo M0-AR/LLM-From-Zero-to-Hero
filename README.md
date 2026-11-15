@@ -247,7 +247,7 @@ Every lab has a visible note that separates **computed for real** from **deliber
 | 3D game | WebGL rendering, raycast interaction, quiz gates | 16 illustrative connections, not a trained model |
 | Quiz | 30 questions, explanations, offline scoring | Self-check, not a certification |
 
-The full version lives on the [live page](https://m0-ar.github.io/LLM-From-Zero-to-Hero/#honest).
+The full version lives on the [live page](https://m0-ar.github.io/LLM-From-Zero-to-Hero/#honesty).
 
 ---
 
