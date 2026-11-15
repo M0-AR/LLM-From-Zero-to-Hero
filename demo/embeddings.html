@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<title>Embedding Atlas — Meaning becomes geometry</title>
+<meta name="description" content="Explore a real 12-dimensional embedding space, cosine similarity, nearest neighbours, and vector analogies. Part of LLM From Zero to Hero.">
+<link rel="stylesheet" href="./assets/lab.css">
+<style>
+  .plot { position: relative; height: 430px; border-radius: 14px; border: 1px solid var(--line); background:
+    radial-gradient(circle at 50% 50%, rgba(124,92,255,.06), transparent 70%),
+    rgba(0,0,0,.22); overflow: hidden; }
+  .plot::before { content:""; position:absolute; inset:0; background-image:
+    linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    background-size: 44px 44px; }
+  .plot-axis-x, .plot-axis-y { position:absolute; color:var(--dim); font:10px var(--mono); letter-spacing:.1em; text-transform:uppercase; }
+  .plot-axis-x { right:10px; bottom:8px; }
+  .plot-axis-y { left:10px; top:8px; }
+  .word-dot { position:absolute; transform:translate(-50%,-50%); border:1px solid color-mix(in srgb, var(--c) 45%, transparent);
+    background: color-mix(in srgb, var(--c) 14%, rgba(6,7,13,.85)); color:#e9edf9; font: 600 10.5px/1 var(--sans);
+    padding: 4px 7px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: transform .14s ease, background .14s ease, box-shadow .14s ease; }
+  .word-dot:hover { transform: translate(-50%,-50%) scale(1.12); z-index: 5; background: color-mix(in srgb, var(--c) 30%, #0a0c16); }
+  .word-dot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--c), 0 0 22px color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 34%, #0a0c16); z-index:6; }
+  .word-dot.dimmed { opacity:.18; }
+  .legend { display:flex; flex-wrap:wrap; gap:10px; font-size:11px; color:var(--muted); margin-top:10px; }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .legend i { width:8px;height:8px;border-radius:50%;background:var(--c); }
+  .gauge { height:9px; border-radius:9px; background:rgba(255,255,255,.07); overflow:hidden; }
+  .gauge > i { display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--brand),var(--cyan)); transition:width .25s ease; }
+  .neighbor { display:grid; grid-template-columns: 84px 1fr 46px; gap:9px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); font-size:12px; }
+  .neighbor:last-child { border-bottom:0; }
+  .neighbor b { font-weight:600; overflow:hidden; text-overflow:ellipsis; }
+  .neighbor .bar { height:6px; border-radius:6px; background:rgba(255,255,255,.06); overflow:hidden; }
+  .neighbor .bar i { display:block; height:100%; background:linear-gradient(90deg,var(--brand),var(--cyan)); }
+  .neighbor .mono { text-align:right; color:var(--muted); font-size:11px; }
+  .mini-vec { display:grid; gap:4px; }
+  .mini-vec div { display:grid; grid-template-columns: 74px 1fr 36px; gap:8px; align-items:center; font-size:10.5px; color:var(--muted); }
+  .mini-vec .track { height:4px; background:rgba(255,255,255,.06); border-radius:4px; position:relative; overflow:hidden; }
+  .mini-vec .track i { position:absolute; top:0; bottom:0; left:50%; background:var(--cyan); border-radius:2px; }
+  .mini-vec .track i.neg { background:var(--pink); }
+  .mini-vec .mono { text-align:right; color:var(--dim); }
+  @media (max-width:620px){ .plot { height: 340px; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="lab-nav">
+  <div class="lab-nav__in">
+    <a class="brand" href="../preview.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2.2" fill="#fff"/><circle cx="5" cy="18" r="2.2" fill="#fff" opacity=".85"/><circle cx="19" cy="18" r="2.2" fill="#fff" opacity=".85"/><path d="M12 7.2 6.4 15.8M12 7.2l5.6 8.6M7.2 18h9.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span>Zero to Hero<small>Interactive lab</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Lab navigation">
+      <a class="nav-link hide-sm" href="./index.html">All labs</a>
+      <a class="nav-link hide-sm" href="./game.html">3D game</a>
+      <a class="nav-link" href="../preview.html">Showcase</a>
+      <a class="nav-link" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="lab-head">
+    <span class="eyebrow">Lab 02 · Embeddings</span>
+    <h1>Meaning becomes geometry.</h1>
+    <p class="lede">Every token is a point in a high-dimensional space. Similar meanings point in similar directions. This lab uses 36 hand-authored 12-dimensional vectors, projects them to the screen with PCA, and computes cosine similarity, nearest neighbours, and analogies for real.</p>
+  </div>
+
+  <div class="split" style="grid-template-columns: minmax(0,1.45fr) minmax(0,.75fr)">
+    <section class="panel" aria-labelledby="plot-h">
+      <div class="panel-head">
+        <h2 id="plot-h">Embedding atlas</h2>
+        <span class="chip chip--live">PCA · 12D → 2D</span>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label for="search" class="sr-only">Filter words</label>
+        <input id="search" type="search" placeholder="Filter words (try: royal, animal, tech…)" autocomplete="off">
+      </div>
+      <div id="plot" class="plot" role="group" aria-label="Embedding scatter plot. Select two words to compare them.">
+        <span class="plot-axis-x">PC 1 →</span>
+        <span class="plot-axis-y">↑ PC 2</span>
+      </div>
+      <div class="legend" id="legend"></div>
+      <p class="tiny dim" style="margin-top:10px">Click one word to select <b>A</b>, then another to select <b>B</b>. Distance on screen is PCA projection; similarity is computed in the full 12 dimensions.</p>
+    </section>
+
+    <div class="grid" style="gap:16px">
+      <section class="panel" aria-labelledby="sim-h">
+        <div class="panel-head"><h2 id="sim-h">Similarity</h2><span class="mono tiny dim">cos θ</span></div>
+        <div class="grid g2" style="gap:8px;margin-bottom:12px">
+          <div class="stat"><span>Word A</span><strong id="word-a" style="font-size:19px">king</strong></div>
+          <div class="stat"><span>Word B</span><strong id="word-b" style="font-size:19px">queen</strong></div>
+        </div>
+        <div class="gauge" role="img" aria-label="Cosine similarity gauge"><i id="gauge"></i></div>
+        <div style="display:flex;justify-content:space-between;margin-top:7px">
+          <span class="tiny dim">−1 · opposite</span>
+          <span class="mono" id="cos-value" style="color:var(--cyan);font-size:13px">—</span>
+          <span class="tiny dim">1 · identical</span>
+        </div>
+        <p class="small muted" id="sim-note" style="margin-top:10px"></p>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn btn--sm" type="button" id="swap">Swap A ↔ B</button>
+          <button class="btn btn--sm" type="button" id="clear">Clear B</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="nn-h">
+        <div class="panel-head"><h2 id="nn-h">Nearest neighbours of A</h2></div>
+        <div id="neighbors"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="vec-h">
+        <div class="panel-head"><h2 id="vec-h">Inside the vector</h2><span class="tiny dim">12 dims</span></div>
+        <div id="vector-view" class="mini-vec"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel" style="margin-top:18px" aria-labelledby="analogy-h">
+    <div class="panel-head">
+      <h2 id="analogy-h">Vector arithmetic</h2>
+      <span class="chip">A − B + C ≈ ?</span>
+    </div>
+    <p class="small muted" style="max-width:75ch">Embeddings sometimes support analogies. The classic example: <span class="mono">king − man + woman ≈ queen</span>. Choose any three words and the lab computes the result in 12 dimensions, then finds the closest word.</p>
+    <div class="grid g4" style="margin:14px 0">
+      <div class="field"><label for="ana-a">A</label><select id="ana-a"></select></div>
+      <div class="field"><label for="ana-b">B (subtract)</label><select id="ana-b"></select></div>
+      <div class="field"><label for="ana-c">C (add)</label><select id="ana-c"></select></div>
+      <div class="field"><label>&nbsp;</label><button class="btn btn--primary btn--block" type="button" id="ana-run">Compute</button></div>
+    </div>
+    <div id="ana-result" class="callout" aria-live="polite">Press <b>Compute</b> to run the analogy.</div>
+  </section>
+
+  <div class="grid g2" style="margin-top:18px">
+    <div class="reality">
+      <span aria-hidden="true">✓</span>
+      <div><b>What is real here:</b> the vectors, PCA projection, cosine similarity, nearest-neighbour ranking, and analogy arithmetic are all computed in your browser. The 36 words and their coordinates are illustrative, not taken from a production model.</div>
+    </div>
+    <section class="panel panel--tight" aria-labelledby="why-h">
+      <h3 id="why-h" style="margin-bottom:6px">Why direction matters</h3>
+      <p class="small muted">Cosine similarity ignores vector length and compares direction. That is useful because a frequent word and a rare word can still mean similar things. In production, embeddings are learned from data and can have hundreds or thousands of dimensions.</p>
+    </section>
+  </div>
+</main>
+
+<footer class="lab-foot">
+  <div class="lab-foot__in">
+    <span>LLM From Zero to Hero · MIT License · <span data-year></span></span>
+    <span><a href="./index.html">All live labs</a> · <a href="../preview.html">Showcase</a> · <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero">Source</a></span>
+  </div>
+</footer>
+
+<script src="./assets/lab.js"></script>
+<script>
+(function () {
+  "use strict";
+  var L = window.Lab;
+
+  // Dimensions: royalty, gender(+male/-female), power, human, animal, food, tech, emotion, valence, arousal, domestic, size
+  var DIMS = ["royalty", "gender", "power", "human", "animal", "food", "tech", "emotion", "valence", "arousal", "domestic", "size"];
+  var DATA = {
+    king:      { c: "Royalty", v: [1.0, 0.90, 0.80, 0.40, 0, 0, 0, 0, 0.30, 0.20, 0, 0.20] },
+    queen:     { c: "Royalty", v: [1.0, -0.90, 0.80, 0.40, 0, 0, 0, 0, 0.35, 0.20, 0, 0.20] },
+    prince:    { c: "Royalty", v: [0.90, 0.90, 0.25, 0.60, 0, 0, 0, 0, 0.30, 0.30, 0, 0.05] },
+    princess:  { c: "Royalty", v: [0.90, -0.90, 0.25, 0.60, 0, 0, 0, 0, 0.35, 0.30, 0, 0.05] },
+    throne:    { c: "Royalty", v: [1.0, 0, 0.95, 0.05, 0, 0, 0, 0, 0.10, 0.10, 0, 0.30] },
+    crown:     { c: "Royalty", v: [1.0, 0, 0.75, 0, 0, 0, 0, 0, 0.25, 0.10, 0, 0.10] },
+    man:       { c: "People", v: [0, 0.95, 0, 0.90, 0, 0, 0, 0, 0.10, 0.10, 0, 0.20] },
+    woman:     { c: "People", v: [0, -0.95, 0, 0.90, 0, 0, 0, 0, 0.15, 0.10, 0, 0.15] },
+    boy:       { c: "People", v: [0, 0.90, 0, 0.70, 0, 0, 0, 0, 0.20, 0.35, 0, 0] },
+    girl:      { c: "People", v: [0, -0.90, 0, 0.70, 0, 0, 0, 0, 0.25, 0.35, 0, 0] },
+    cat:       { c: "Animals", v: [0, 0, 0, 0, 1.0, 0, 0, 0, 0.20, 0.20, 0.95, -0.50] },
+    dog:       { c: "Animals", v: [0, 0, 0, 0, 1.0, 0, 0, 0, 0.35, 0.45, 0.95, 0] },
+    wolf:      { c: "Animals", v: [0, 0, 0.10, 0, 1.0, 0, 0, 0, -0.20, 0.55, -1.0, 0.20] },
+    lion:      { c: "Animals", v: [0.20, 0, 0.45, 0, 1.0, 0, 0, 0, 0.05, 0.40, -1.0, 0.75] },
+    tiger:     { c: "Animals", v: [0, 0, 0.40, 0, 1.0, 0, 0, 0, 0, 0.50, -1.0, 0.70] },
+    bear:      { c: "Animals", v: [0, 0, 0.20, 0, 1.0, 0, 0, 0, 0, 0.20, -1.0, 0.90] },
+    pizza:     { c: "Food", v: [0, 0, 0, 0, 0, 1.0, 0, 0, 0.40, 0.30, 0, 0.20] },
+    pasta:     { c: "Food", v: [0, 0, 0, 0, 0, 1.0, 0, 0, 0.35, 0.20, 0, 0.15] },
+    bread:     { c: "Food", v: [0, 0, 0, 0, 0, 1.0, 0, 0, 0.20, 0.05, 0, 0.10] },
+    rice:      { c: "Food", v: [0, 0, 0, 0, 0, 1.0, 0, 0, 0.10, 0.05, 0, 0.05] },
+    apple:     { c: "Food", v: [0, 0, 0, 0, 0, 1.0, 0, 0, 0.45, 0.10, 0, 0] },
+    banana:    { c: "Food", v: [0, 0, 0, 0, 0, 1.0, 0, 0, 0.55, 0.05, 0, 0] },
+    computer:  { c: "Tech", v: [0, 0, 0.15, 0.10, 0, 0, 1.0, 0, 0.10, 0.25, 0, 0.15] },
+    laptop:    { c: "Tech", v: [0, 0, 0.10, 0.10, 0, 0, 1.0, 0, 0.15, 0.20, 0, 0.08] },
+    phone:     { c: "Tech", v: [0, 0, 0.05, 0.10, 0, 0, 1.0, 0, 0.20, 0.30, 0, -0.10] },
+    internet:  { c: "Tech", v: [0, 0, 0.30, 0, 0, 0, 1.0, 0, 0.25, 0.30, 0, 0.40] },
+    software:  { c: "Tech", v: [0, 0, 0.20, 0, 0, 0, 1.0, 0, 0.20, 0.25, 0, 0.25] },
+    data:      { c: "Tech", v: [0, 0, 0.25, 0, 0, 0, 0.95, 0, 0.10, 0.15, 0, 0.35] },
+    happy:     { c: "Emotions", v: [0, 0, 0, 0.10, 0, 0, 0, 1.0, 0.90, 0.45, 0, 0] },
+    sad:       { c: "Emotions", v: [0, 0, 0, 0.10, 0, 0, 0, 1.0, -0.85, -0.10, 0, 0] },
+    angry:     { c: "Emotions", v: [0, 0, 0.10, 0.10, 0, 0, 0, 1.0, -0.70, 0.90, 0, 0] },
+    calm:      { c: "Emotions", v: [0, 0, 0, 0.10, 0, 0, 0, 1.0, 0.55, -0.75, 0, 0] },
+    excited:   { c: "Emotions", v: [0, 0, 0, 0.10, 0, 0, 0, 1.0, 0.80, 0.95, 0, 0] },
+    afraid:    { c: "Emotions", v: [0, 0, 0, 0.10, 0, 0, 0, 1.0, -0.60, 0.85, 0, 0] }
+  };
+
+  var COLORS = { Royalty: "#fbbf24", People: "#f472b6", Animals: "#a3e635", Food: "#fb923c", Tech: "#22d3ee", Emotions: "#a78bfa" };
+  var words = Object.keys(DATA);
+  var state = { a: "king", b: "queen", filter: "" };
+
+  // ---------- PCA (power iteration with deflation) ----------
+  function pca2() {
+    var n = words.length, d = DIMS.length;
+    var mean = new Array(d).fill(0);
+    words.forEach(function (w) { DATA[w].v.forEach(function (x, i) { mean[i] += x / n; }); });
+    var centered = words.map(function (w) { return DATA[w].v.map(function (x, i) { return x - mean[i]; }); });
+    var cov = Array.from({ length: d }, function () { return new Array(d).fill(0); });
+    centered.forEach(function (row) {
+      for (var i = 0; i < d; i++) for (var j = 0; j < d; j++) cov[i][j] += row[i] * row[j] / n;
+    });
+    function mul(m, v) {
+      var out = new Array(d).fill(0);
+      for (var i = 0; i < d; i++) for (var j = 0; j < d; j++) out[i] += m[i][j] * v[j];
+      return out;
+    }
+    function normalize(v) {
+      var len = Math.sqrt(v.reduce(function (s, x) { return s + x * x; }, 0)) || 1;
+      return v.map(function (x) { return x / len; });
+    }
+    function power(m) {
+      var v = normalize(Array.from({ length: d }, function (_, i) { return Math.sin(i + 1) + 0.1; }));
+      for (var k = 0; k < 120; k++) v = normalize(mul(m, v));
+      return v;
+    }
+    var v1 = power(cov);
+    var lambda1 = L.dot(mul(cov, v1), v1);
+    var deflated = cov.map(function (row, i) { return row.map(function (x, j) { return x - lambda1 * v1[i] * v1[j]; }); });
+    var v2 = power(deflated);
+    var xs = centered.map(function (row) { return L.dot(row, v1); });
+    var ys = centered.map(function (row) { return L.dot(row, v2); });
+    return { xs: xs, ys: ys, v1: v1, v2: v2 };
+  }
+
+  var pca = pca2();
+  var minX = Math.min.apply(null, pca.xs), maxX = Math.max.apply(null, pca.xs);
+  var minY = Math.min.apply(null, pca.ys), maxY = Math.max.apply(null, pca.ys);
+  function scale(val, lo, hi) {
+    var pad = 0.10;
+    return (pad + (1 - 2 * pad) * ((val - lo) / ((hi - lo) || 1))) * 100;
+  }
+
+  var plot = L.$("#plot");
+  words.forEach(function (w, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "word-dot";
+    b.dataset.word = w;
+    b.style.left = scale(pca.xs[i], minX, maxX) + "%";
+    b.style.top = (100 - scale(pca.ys[i], minY, maxY)) + "%";
+    b.style.setProperty("--c", COLORS[DATA[w].c]);
+    b.setAttribute("aria-pressed", "false");
+    b.setAttribute("aria-label", w + ", " + DATA[w].c + " cluster");
+    b.textContent = w;
+    b.addEventListener("click", function () {
+      if (state.a === w) { state.a = state.b; state.b = null; }
+      else if (state.b === w) { state.b = null; }
+      else if (!state.a) { state.a = w; }
+      else { state.b = w; }
+      render();
+      L.announce(w + " selected. A is " + state.a + (state.b ? ", B is " + state.b : ""));
+    });
+    plot.appendChild(b);
+  });
+
+  var legend = L.$("#legend");
+  Object.keys(COLORS).forEach(function (cat) {
+    var s = document.createElement("span");
+    s.style.setProperty("--c", COLORS[cat]);
+    s.innerHTML = '<i></i>' + cat;
+    legend.appendChild(s);
+  });
+
+  ["ana-a", "ana-b", "ana-c"].forEach(function (id) {
+    var sel = L.$("#" + id);
+    words.forEach(function (w) {
+      var o = document.createElement("option");
+      o.value = w; o.textContent = w;
+      sel.appendChild(o);
+    });
+  });
+  L.$("#ana-a").value = "king";
+  L.$("#ana-b").value = "man";
+  L.$("#ana-c").value = "woman";
+
+  function nearest(vec, exclude) {
+    return words.filter(function (w) { return exclude.indexOf(w) === -1; })
+      .map(function (w) { return { word: w, score: L.cosine(vec, DATA[w].v) }; })
+      .sort(function (x, y) { return y.score - x.score; });
+  }
+
+  function renderVector(word) {
+    var v = DATA[word].v;
+    var maxAbs = Math.max.apply(null, v.map(Math.abs)) || 1;
+    L.$("#vector-view").innerHTML = v.map(function (x, i) {
+      var width = Math.abs(x) / maxAbs * 50;
+      var pos = x >= 0;
+      return '<div><span>' + DIMS[i] + '</span><span class="track"><i class="' + (pos ? "" : "neg") + '" style="' +
+        (pos ? "left:50%;width:" : "right:50%;width:") + width + '%"></i></span><span class="mono">' + x.toFixed(2) + '</span></div>';
+    }).join("");
+  }
+
+  function render() {
+    var a = state.a, b = state.b;
+    L.$("#word-a").textContent = a || "—";
+    L.$("#word-b").textContent = b || "—";
+    L.$$(".word-dot").forEach(function (el) {
+      var w = el.dataset.word;
+      el.setAttribute("aria-pressed", String(w === a || w === b));
+      el.classList.toggle("dimmed", !!state.filter && w.indexOf(state.filter) === -1);
+    });
+    if (a && b) {
+      var cos = L.cosine(DATA[a].v, DATA[b].v);
+      L.$("#gauge").style.width = ((cos + 1) / 2 * 100) + "%";
+      L.$("#cos-value").textContent = cos.toFixed(3);
+      var note = cos > 0.85 ? "Very close in direction: the model would treat these as strongly related."
+        : cos > 0.55 ? "Related, but distinct. They share semantic direction without being interchangeable."
+        : cos > 0.2 ? "Weakly related. Some shared context, different core meaning."
+        : "Nearly orthogonal or opposite in this illustrative space.";
+      L.$("#sim-note").textContent = note;
+    } else {
+      L.$("#gauge").style.width = "0%";
+      L.$("#cos-value").textContent = "—";
+      L.$("#sim-note").textContent = "Select a second word to measure similarity.";
+    }
+    if (a) {
+      var nn = nearest(DATA[a].v, [a]).slice(0, 5);
+      L.$("#neighbors").innerHTML = nn.map(function (x) {
+        return '<div class="neighbor"><b>' + x.word + '</b><span class="bar"><i style="width:' +
+          Math.max(2, x.score * 100) + '%"></i></span><span class="mono">' + x.score.toFixed(3) + '</span></div>';
+      }).join("");
+      renderVector(a);
+    }
+  }
+
+  L.$("#swap").addEventListener("click", function () {
+    if (!state.b) { L.toast("Select two words first"); return; }
+    var t = state.a; state.a = state.b; state.b = t; render();
+  });
+  L.$("#clear").addEventListener("click", function () { state.b = null; render(); });
+
+  L.$("#search").addEventListener("input", function (e) {
+    state.filter = e.target.value.trim().toLowerCase();
+    render();
+  });
+
+  L.$("#ana-run").addEventListener("click", function () {
+    var a = L.$("#ana-a").value, b = L.$("#ana-b").value, c = L.$("#ana-c").value;
+    var vec = DATA[a].v.map(function (x, i) { return x - DATA[b].v[i] + DATA[c].v[i]; });
+    var result = nearest(vec, [a, b, c])[0];
+    var score = L.cosine(vec, DATA[result.word].v);
+    L.$("#ana-result").innerHTML = '<b>' + a + ' − ' + b + ' + ' + c + ' ≈ <span style="color:var(--cyan)">' +
+      result.word + '</span></b> · cosine ' + score.toFixed(3) +
+      ' <span class="muted">The arithmetic happens in 12 dimensions; this is an illustrative space, so treat the result as a demonstration of the geometry, not a linguistic truth.</span>';
+    L.announce("Analogy result: " + result.word + ", cosine " + score.toFixed(3));
+  });
+
+  window.addEventListener("resize", L.debounce(render, 150));
+  render();
+})();
+</script>
+</body>
+</html>

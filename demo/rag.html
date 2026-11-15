@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<title>RAG Workbench — Retrieve, rank, and quote real evidence</title>
+<meta name="description" content="Run real TF-IDF and BM25 retrieval over a small knowledge base, inspect chunk scores, and build an extractive answer with citations.">
+<link rel="stylesheet" href="./assets/lab.css">
+<style>
+  .pipeline { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:12px 0; }
+  .pstep { display:flex; align-items:center; gap:6px; font-size:10.5px; color:var(--dim); border:1px solid var(--line); padding:4px 8px; border-radius:99px; }
+  .pstep b { width:16px; height:16px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.06); font-size:9px; color:var(--muted); }
+  .pstep.on { color:#eafcff; border-color:rgba(34,211,238,.45); background:rgba(34,211,238,.08); }
+  .pstep.on b { background:var(--cyan); color:#031018; }
+  .pipeline .arrow { color:var(--dim); font-size:11px; }
+  .hit { display:grid; grid-template-columns: 24px 1fr auto; gap:10px; align-items:start; padding:10px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+  .hit:last-child { border-bottom:0; }
+  .hit:hover { background:rgba(255,255,255,.02); }
+  .hit[aria-pressed="true"] { background:rgba(124,92,255,.10); }
+  .hit .rank { font: 700 11px var(--mono); color:var(--brand); padding-top:2px; }
+  .hit h3 { font-size:12.5px; margin:0 0 3px; }
+  .hit p { margin:0; font-size:11px; color:var(--muted); line-height:1.5; }
+  .hit .score { font: 600 11px var(--mono); color:var(--cyan); }
+  .hit .picked { font-size:9px; color:var(--dim); text-transform:uppercase; letter-spacing:.08em; }
+  .doc-text { font-size:12.5px; line-height:1.7; color:var(--muted); }
+  .chunk { border:1px solid var(--line); border-radius:9px; padding:8px 10px; margin-bottom:6px; font-size:11.5px; line-height:1.55; }
+  .chunk.best { border-color:rgba(34,211,238,.45); background:rgba(34,211,238,.05); }
+  .chunk .ct { display:flex; justify-content:space-between; gap:8px; font:10px var(--mono); color:var(--dim); margin-bottom:3px; }
+  .answer { font-size:14.5px; line-height:1.7; }
+  .answer mark { background:rgba(34,211,238,.22); color:#e6fdff; border-radius:3px; padding:0 2px; }
+  .cite { font: 600 9.5px var(--mono); color:#031018; background:var(--cyan); border-radius:4px; padding:1px 4px; vertical-align:super; margin-left:2px; }
+  .score-table { font-family:var(--mono); font-size:10px; }
+  .score-table td, .score-table th { padding:4px 6px; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="lab-nav">
+  <div class="lab-nav__in">
+    <a class="brand" href="../preview.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2.2" fill="#fff"/><circle cx="5" cy="18" r="2.2" fill="#fff" opacity=".85"/><circle cx="19" cy="18" r="2.2" fill="#fff" opacity=".85"/><path d="M12 7.2 6.4 15.8M12 7.2l5.6 8.6M7.2 18h9.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span>Zero to Hero<small>Interactive lab</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Lab navigation">
+      <a class="nav-link hide-sm" href="./index.html">All labs</a>
+      <a class="nav-link hide-sm" href="./game.html">3D game</a>
+      <a class="nav-link" href="../preview.html">Showcase</a>
+      <a class="nav-link" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="lab-head">
+    <span class="eyebrow">Lab 07 · Retrieval-augmented generation</span>
+    <h1>Ground the model in evidence.</h1>
+    <p class="lede">RAG starts with search, not generation. This workbench runs real TF-IDF and BM25 over a small knowledge base, ranks documents and sentences, and assembles an extractive answer with citations. No model call, no hidden magic.</p>
+  </div>
+
+  <div class="split" style="grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr)">
+    <section class="panel" aria-labelledby="q-h">
+      <div class="panel-head"><h2 id="q-h">Query</h2><span class="chip chip--live">local index</span></div>
+      <div class="field">
+        <label for="query">Question</label>
+        <input id="query" type="text" value="How does LoRA reduce memory during fine-tuning?" autocomplete="off">
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn btn--sm" type="button" data-q="How does LoRA reduce memory during fine-tuning?">LoRA</button>
+        <button class="btn btn--sm" type="button" data-q="Why does RAG reduce hallucination?">RAG</button>
+        <button class="btn btn--sm" type="button" data-q="What is the difference between temperature and top-p?">Decoding</button>
+        <button class="btn btn--sm" type="button" data-q="How does quantization trade accuracy for memory?">Quantization</button>
+      </div>
+
+      <div class="pipeline" id="pipeline" aria-label="RAG pipeline steps">
+        <span class="pstep" data-p="0"><b>1</b> Query</span><span class="arrow">→</span>
+        <span class="pstep" data-p="1"><b>2</b> Retrieve</span><span class="arrow">→</span>
+        <span class="pstep" data-p="2"><b>3</b> Rank</span><span class="arrow">→</span>
+        <span class="pstep" data-p="3"><b>4</b> Answer</span>
+      </div>
+
+      <div class="btn-row" style="margin:4px 0 14px">
+        <button class="btn btn--primary" type="button" id="search">Run retrieval</button>
+        <div class="seg" id="method" role="group" aria-label="Retrieval method">
+          <button type="button" data-method="tfidf" aria-pressed="true">TF-IDF</button>
+          <button type="button" data-method="bm25" aria-pressed="false">BM25</button>
+        </div>
+      </div>
+
+      <div class="panel-head"><h2>Ranked documents</h2><span class="tiny dim" id="hit-count">—</span></div>
+      <div id="hits"></div>
+
+      <div class="panel-head" style="margin-top:16px"><h2>Selected document</h2><span class="tiny dim" id="sel-title">—</span></div>
+      <p class="doc-text" id="doc-text">Run a query to inspect the evidence.</p>
+      <div class="panel-head" style="margin-top:14px"><h2>Sentence-level scores</h2><span class="tiny dim">chunking view</span></div>
+      <div id="chunks"></div>
+    </section>
+
+    <div class="grid" style="gap:16px">
+      <section class="panel" aria-labelledby="ans-h">
+        <div class="panel-head"><h2 id="ans-h">Extractive answer</h2><span class="chip">with citations</span></div>
+        <div class="answer" id="answer" aria-live="polite">Run a query to build an answer from retrieved sentences.</div>
+        <p class="tiny dim" style="margin-top:10px">The answer is assembled from source sentences. It is not generated, so it cannot invent a claim outside the retrieved passages.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="stats-h">
+        <div class="panel-head"><h2 id="stats-h">Index</h2></div>
+        <div class="grid g2" style="gap:8px">
+          <div class="stat"><span>Documents</span><strong id="stat-docs">—</strong></div>
+          <div class="stat"><span>Terms</span><strong id="stat-terms">—</strong></div>
+          <div class="stat"><span>Query terms</span><strong id="stat-q">—</strong></div>
+          <div class="stat"><span>Top score</span><strong id="stat-score">—</strong></div>
+        </div>
+        <details style="margin-top:12px">
+          <summary class="small strong" style="cursor:pointer">Show the scoring math</summary>
+          <p class="small muted" style="margin-top:8px"><b>TF-IDF:</b> weight = term frequency × log((N + 1) / (df + 1)), compared with cosine similarity.</p>
+          <p class="small muted" style="margin-top:6px"><b>BM25:</b> adds term-frequency saturation and document-length normalization with k₁ = 1.5, b = 0.75.</p>
+          <div class="scroll-x" style="margin-top:10px"><table class="data-table score-table" id="term-table"></table></div>
+        </details>
+      </section>
+
+      <section class="panel" aria-labelledby="add-h">
+        <div class="panel-head"><h2 id="add-h">Add a document</h2></div>
+        <div class="field" style="margin-bottom:8px"><label for="new-title">Title</label><input id="new-title" type="text" placeholder="e.g. Speculative decoding"></div>
+        <div class="field" style="margin-bottom:8px"><label for="new-text">Text</label><textarea id="new-text" rows="4" placeholder="Paste a paragraph. It becomes searchable immediately."></textarea></div>
+        <button class="btn btn--sm" type="button" id="add-doc">Add to index</button>
+      </section>
+
+      <div class="reality">
+        <span aria-hidden="true">✓</span>
+        <div><b>What is real here:</b> tokenization, term frequencies, document frequencies, IDF, cosine similarity, BM25, sentence ranking, and citation assembly are computed live. The knowledge base is small and hand-written; production RAG uses embeddings, a vector database, and often a reranker.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="lab-foot">
+  <div class="lab-foot__in">
+    <span>LLM From Zero to Hero · MIT License · <span data-year></span></span>
+    <span><a href="./index.html">All live labs</a> · <a href="../preview.html">Showcase</a> · <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero">Source</a></span>
+  </div>
+</footer>
+
+<script src="./assets/lab.js"></script>
+<script>
+(function () {
+  "use strict";
+  var L = window.Lab;
+
+  var STOP = "a an and are as at be because been but by can could did do does for from had has have how i if in into is it its just me more most no not of on or our out over so than that the their them then there these they this to too up was we were what when where which who why will with you your".split(" ");
+  var STOP_SET = {};
+  STOP.forEach(function (w) { STOP_SET[w] = true; });
+
+  var CORPUS = [
+    { title: "LoRA and parameter-efficient fine-tuning", text: "LoRA freezes the base model weights and trains two small low-rank matrices that approximate a weight update. Because only those adapters are trained, optimizer memory and checkpoint size drop sharply. QLoRA goes further by loading the frozen base model in 4-bit precision, which cuts memory again while keeping most of the quality." },
+    { title: "Retrieval-augmented generation", text: "RAG retrieves passages from an external index and places them in the prompt as evidence. The model can then answer with facts it was not trained on and cite the source. RAG reduces hallucination only when retrieval finds the right passage; bad retrieval can still produce a confident wrong answer." },
+    { title: "Temperature, top-k, and top-p", text: "Temperature divides the logits before softmax. A low temperature sharpens the distribution and makes output more deterministic, while a high temperature flattens it and increases diversity. Top-k keeps the k most likely tokens, and top-p keeps the smallest set of tokens whose probabilities sum to p." },
+    { title: "Tokenization and context windows", text: "Tokenizers split text into subword units using algorithms such as byte-pair encoding. The context window is the maximum number of tokens a model can attend to at once. Longer contexts cost more attention compute, and models can miss information in the middle of a very long prompt." },
+    { title: "Self-attention", text: "Each token projects into a query, a key, and a value. Scaled dot-product attention compares queries with keys, normalizes the scores with softmax, and mixes the values. Multi-head attention runs several projections in parallel so the model can track different relationships." },
+    { title: "Quantization", text: "Quantization stores weights and sometimes activations at lower precision, such as 8-bit or 4-bit integers. This reduces memory use and memory bandwidth, which often speeds up inference. The tradeoff is a small loss in accuracy, especially at very low bit widths or without careful calibration." },
+    { title: "RLHF and DPO", text: "RLHF trains a reward model from human preference comparisons, then optimizes a policy against that reward with reinforcement learning. DPO skips the separate reward model and optimizes the policy directly on preference pairs. Both methods shape model behaviour after pretraining using human feedback." },
+    { title: "Evaluation and benchmarks", text: "Benchmarks are useful only if they are held out and uncontaminated. Training on benchmark questions inflates scores without improving real capability. LLM-as-judge evaluation is cheap but can inherit position, verbosity, and self-preference biases, so it should be checked against human ratings." },
+    { title: "Overfitting and generalization", text: "Overfitting happens when a model memorizes training examples instead of learning patterns that transfer. Validation loss rising while training loss falls is the classic signal. More data, regularization, early stopping, and better data quality all help the model generalize." },
+    { title: "Embeddings and semantic search", text: "Embeddings map text to vectors so that similar meanings have similar directions. Cosine similarity is a common way to compare them. Semantic search embeds documents and queries into the same space, which finds paraphrases that keyword search would miss, but it needs good chunking and a strong embedding model." },
+    { title: "Agents and tool use", text: "An agent lets a model plan, call tools, observe results, and decide the next action. ReAct alternates reasoning traces with actions. Reliable agents need bounded loops, permission checks, and a way to verify tool output before acting on it." },
+    { title: "Speculative decoding", text: "Speculative decoding uses a small fast draft model to propose several tokens, then verifies them with the large model in one pass. Accepted tokens are kept and rejected ones are corrected. When the draft is accurate, this reduces latency without changing the final distribution." }
+  ];
+
+  var state = { method: "tfidf", selected: 0, ranked: [], queryTerms: [], docs: CORPUS.slice(), index: null };
+  var els = {
+    query: L.$("#query"), search: L.$("#search"), method: L.$("#method"), hits: L.$("#hits"),
+    hitCount: L.$("#hit-count"), docText: L.$("#doc-text"), selTitle: L.$("#sel-title"),
+    chunks: L.$("#chunks"), answer: L.$("#answer"), statDocs: L.$("#stat-docs"),
+    statTerms: L.$("#stat-terms"), statQ: L.$("#stat-q"), statScore: L.$("#stat-score"),
+    termTable: L.$("#term-table"), pipeline: L.$("#pipeline"),
+    newTitle: L.$("#new-title"), newText: L.$("#new-text"), addDoc: L.$("#add-doc")
+  };
+
+  function tokenize(text) {
+    return (text.toLowerCase().match(/[a-z0-9][a-z0-9'-]*/g) || []);
+  }
+  function contentTerms(text) {
+    return tokenize(text).filter(function (t) { return !STOP_SET[t] && t.length > 1; });
+  }
+  function count(terms) {
+    var m = {};
+    terms.forEach(function (t) { m[t] = (m[t] || 0) + 1; });
+    return m;
+  }
+
+  function buildIndex() {
+    var docs = state.docs.map(function (d) {
+      var toks = contentTerms(d.title + " " + d.text);
+      return { title: d.title, text: d.text, toks: toks, tf: count(toks), len: toks.length };
+    });
+    var df = {};
+    docs.forEach(function (d) {
+      Object.keys(d.tf).forEach(function (t) { df[t] = (df[t] || 0) + 1; });
+    });
+    var N = docs.length;
+    var avgdl = L.sum(docs.map(function (d) { return d.len; })) / N;
+    state.index = { docs: docs, df: df, N: N, avgdl: avgdl, vocab: Object.keys(df).length };
+    els.statDocs.textContent = N;
+    els.statTerms.textContent = state.index.vocab;
+  }
+
+  function idf(term) {
+    var df = state.index.df[term] || 0;
+    return Math.log((state.index.N + 1) / (df + 1)) + 1;
+  }
+
+  function rankDocs(queryTerms, method) {
+    var idx = state.index;
+    var uniqueQ = queryTerms.filter(function (t, i) { return queryTerms.indexOf(t) === i; });
+    var qWeight = {};
+    var qNorm = 0;
+    uniqueQ.forEach(function (t) {
+      qWeight[t] = idf(t);
+      qNorm += qWeight[t] * qWeight[t];
+    });
+    qNorm = Math.sqrt(qNorm) || 1;
+
+    return idx.docs.map(function (d, di) {
+      var score = 0, matched = [];
+      if (method === "tfidf") {
+        var dNorm = 0;
+        Object.keys(d.tf).forEach(function (t) { var w = (d.tf[t] / d.len) * idf(t); dNorm += w * w; });
+        dNorm = Math.sqrt(dNorm) || 1;
+        uniqueQ.forEach(function (t) {
+          var tf = (d.tf[t] || 0) / d.len;
+          if (tf > 0) { score += (tf * idf(t) / dNorm) * qWeight[t]; matched.push(t); }
+        });
+        score = score / qNorm;
+      } else {
+        var k1 = 1.5, b = 0.75;
+        uniqueQ.forEach(function (t) {
+          var f = d.tf[t] || 0;
+          if (f > 0) {
+            score += idf(t) * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.len / idx.avgdl));
+            matched.push(t);
+          }
+        });
+      }
+      return { doc: d, di: di, score: score, matched: matched };
+    }).sort(function (a, b) { return b.score - a.score; });
+  }
+
+  function splitSentences(text) {
+    return text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
+  }
+
+  function scoreSentences(text, queryTerms) {
+    return splitSentences(text).map(function (s, i) {
+      var toks = contentTerms(s);
+      var tf = count(toks);
+      var score = 0;
+      queryTerms.forEach(function (t) {
+        if (tf[t]) score += idf(t) * (tf[t] / Math.max(1, toks.length)) * 3 + idf(t) * 0.35;
+      });
+      return { text: s.trim(), score: score, i: i };
+    }).sort(function (a, b) { return b.score - a.score; });
+  }
+
+  function highlight(text, terms) {
+    return L.highlightTerms(text, terms);
+  }
+
+  function pipeline(step) {
+    L.$$(".pstep", els.pipeline).forEach(function (s) {
+      s.classList.toggle("on", parseInt(s.getAttribute("data-p"), 10) <= step);
+    });
+  }
+
+  function renderHits() {
+    var top = state.ranked.slice(0, 6);
+    els.hitCount.textContent = state.ranked.length + " docs · " + state.method.toUpperCase();
+    els.hits.innerHTML = top.map(function (r, i) {
+      var selected = state.selected === r.di;
+      return '<div class="hit" role="button" tabindex="0" data-di="' + r.di + '" aria-pressed="' + selected + '">' +
+        '<span class="rank">' + (i + 1) + '</span>' +
+        '<div><h3>' + L.esc(r.doc.title) + '</h3><p>' + highlight(r.doc.text.slice(0, 150) + (r.doc.text.length > 150 ? "…" : ""), r.matched) + '</p>' +
+        (r.matched.length ? '<span class="picked">matched: ' + r.matched.slice(0, 5).join(", ") + '</span>' : '') + '</div>' +
+        '<span class="score">' + r.score.toFixed(3) + '</span></div>';
+    }).join("");
+    L.$$(".hit", els.hits).forEach(function (el) {
+      function select() {
+        state.selected = parseInt(el.getAttribute("data-di"), 10);
+        renderHits(); renderSelected();
+      }
+      el.addEventListener("click", select);
+      el.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); }
+      });
+    });
+  }
+
+  function renderSelected() {
+    var r = state.ranked.filter(function (x) { return x.di === state.selected; })[0];
+    if (!r) return;
+    els.selTitle.textContent = r.doc.title;
+    els.docText.innerHTML = highlight(r.doc.text, state.queryTerms);
+    var sentences = scoreSentences(r.doc.text, state.queryTerms);
+    els.chunks.innerHTML = sentences.map(function (s, i) {
+      return '<div class="chunk' + (i === 0 ? " best" : "") + '"><div class="ct"><span>sentence ' + (s.i + 1) + '</span><span>score ' + s.score.toFixed(3) + '</span></div>' +
+        highlight(s.text, state.queryTerms) + '</div>';
+    }).join("");
+  }
+
+  function buildAnswer() {
+    var picked = [];
+    state.ranked.slice(0, 2).forEach(function (r, idx) {
+      var best = scoreSentences(r.doc.text, state.queryTerms)[0];
+      if (best && best.score > 0) picked.push({ text: best.text, title: r.doc.title, n: idx + 1 });
+    });
+    if (!picked.length) {
+      els.answer.textContent = "No relevant sentence found. Try a different query or add a document.";
+      return;
+    }
+    els.answer.innerHTML = picked.map(function (p) {
+      return highlight(p.text, state.queryTerms) + '<span class="cite">[' + p.n + ']</span> <span class="tiny dim">' + L.esc(p.title) + '</span>';
+    }).join("<br><br>");
+    L.announce("Answer built from " + picked.length + " retrieved sentences.");
+  }
+
+  function renderTermTable() {
+    var top = state.ranked[0];
+    if (!top) { els.termTable.innerHTML = ""; return; }
+    var rows = state.queryTerms.filter(function (t, i) { return state.queryTerms.indexOf(t) === i; }).map(function (t) {
+      var tf = top.doc.tf[t] || 0;
+      return '<tr><td>' + L.esc(t) + '</td><td>' + tf + '</td><td>' + (state.index.df[t] || 0) + '</td><td>' + idf(t).toFixed(2) + '</td><td>' + (tf ? ((tf / top.doc.len) * idf(t)).toFixed(4) : "0") + '</td></tr>';
+    }).join("");
+    els.termTable.innerHTML = '<thead><tr><th>term</th><th>tf</th><th>df</th><th>idf</th><th>weight</th></tr></thead><tbody>' + rows + '</tbody>';
+  }
+
+  function run() {
+    var q = els.query.value.trim();
+    state.queryTerms = contentTerms(q);
+    els.statQ.textContent = state.queryTerms.length;
+    state.ranked = rankDocs(state.queryTerms, state.method);
+    state.selected = state.ranked[0] ? state.ranked[0].di : 0;
+    els.statScore.textContent = state.ranked[0] ? state.ranked[0].score.toFixed(3) : "—";
+    pipeline(0);
+    setTimeout(function () { pipeline(1); }, L.reducedMotion ? 0 : 120);
+    setTimeout(function () { pipeline(2); }, L.reducedMotion ? 0 : 240);
+    setTimeout(function () { pipeline(3); }, L.reducedMotion ? 0 : 360);
+    renderHits(); renderSelected(); buildAnswer(); renderTermTable();
+  }
+
+  els.search.addEventListener("click", run);
+  els.query.addEventListener("keydown", function (e) { if (e.key === "Enter") run(); });
+  L.$$("[data-q]").forEach(function (b) {
+    b.addEventListener("click", function () { els.query.value = b.getAttribute("data-q"); run(); });
+  });
+  els.method.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-method]");
+    if (!b) return;
+    L.$$("button", els.method).forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+    b.setAttribute("aria-pressed", "true");
+    state.method = b.getAttribute("data-method");
+    run();
+  });
+  els.addDoc.addEventListener("click", function () {
+    var title = els.newTitle.value.trim();
+    var text = els.newText.value.trim();
+    if (!title || text.length < 20) { L.toast("Add a title and at least 20 characters"); return; }
+    state.docs.unshift({ title: title, text: text });
+    buildIndex(); run();
+    els.newTitle.value = ""; els.newText.value = "";
+    L.toast("Document added to the index");
+  });
+
+  buildIndex();
+  run();
+})();
+</script>
+</body>
+</html>

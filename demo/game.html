@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<title>Build a Brain — 3D neural network game</title>
+<meta name="description" content="Build a transformer network in 3D, connection by connection. Four levels, concept narration, quiz gates, and a live inference finale.">
+<link rel="stylesheet" href="./assets/lab.css">
+<style>
+  .game-shell { display:grid; grid-template-columns: minmax(0,1fr) 320px; gap:18px; align-items:start; }
+  @media (max-width:980px){ .game-shell { grid-template-columns: 1fr; } }
+
+  .stage-panel { padding:0; overflow:hidden; position:relative; }
+  .stage-top {
+    position:absolute; inset:0 0 auto 0; z-index:4; display:flex; align-items:flex-start; justify-content:space-between;
+    gap:12px; padding:14px 16px; pointer-events:none;
+    background:linear-gradient(180deg, rgba(6,7,13,.86), rgba(6,7,13,0));
+  }
+  .stage-top > * { pointer-events:auto; }
+  .stage-level { display:flex; flex-direction:column; gap:2px; }
+  .stage-level .k { font:600 9.5px var(--mono); letter-spacing:.16em; text-transform:uppercase; color:var(--cyan); }
+  .stage-level .t { font-size:17px; font-weight:670; letter-spacing:-.02em; }
+  .stage-level .o { font-size:11.5px; color:var(--muted); max-width:46ch; }
+  .stage-stats { display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+  .stage-stats .pill { font:600 10.5px var(--mono); border:1px solid var(--line-strong); background:rgba(6,7,13,.6); backdrop-filter:blur(8px); padding:5px 9px; border-radius:99px; color:var(--muted); }
+  .stage-stats .pill b { color:var(--text); }
+  #stage { position:relative; aspect-ratio: 16 / 9.4; min-height:380px; max-height:600px; background:
+    radial-gradient(90% 80% at 50% 30%, rgba(124,92,255,.12), transparent 60%),
+    radial-gradient(60% 60% at 80% 80%, rgba(34,211,238,.08), transparent 60%),
+    #05060c; }
+  #stage canvas { display:block; width:100%; height:100%; touch-action:manipulation; }
+  #stage canvas:focus-visible { outline:2px solid var(--cyan); outline-offset:-3px; }
+  .stage-hint { position:absolute; left:16px; top:76px; z-index:3; font:11px var(--mono); color:var(--muted); background:rgba(6,7,13,.55); border:1px solid var(--line); padding:5px 9px; border-radius:7px; opacity:0; transition:opacity .2s; pointer-events:none; max-width:60%; }
+  .stage-hint.show { opacity:1; }
+  .subtitle {
+    position:absolute; left:50%; bottom:14px; transform:translateX(-50%); z-index:5; width:min(92%, 760px);
+    display:flex; gap:9px; align-items:flex-start; padding:10px 14px; border-radius:12px;
+    background:rgba(6,7,13,.82); border:1px solid var(--line-strong); backdrop-filter:blur(14px);
+    font-size:12.5px; line-height:1.5; color:#dbe4f7; box-shadow:0 18px 50px -20px #000;
+  }
+  .subtitle .spk { flex:none; width:8px; height:8px; border-radius:50%; background:var(--cyan); margin-top:5px; box-shadow:0 0 0 4px rgba(34,211,238,.16); }
+  .subtitle.speaking .spk { animation:speakPulse .8s ease-in-out infinite; }
+  @keyframes speakPulse { 50% { box-shadow:0 0 0 8px rgba(34,211,238,.06); opacity:.55; } }
+  .subtitle .snd-off { color:var(--dim); }
+
+  .game-side { display:grid; gap:16px; }
+  .level-row { display:grid; grid-template-columns:26px 1fr auto; gap:9px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); }
+  .level-row:last-child { border-bottom:0; }
+  .level-row .num { width:24px; height:24px; border-radius:8px; display:grid; place-items:center; font:700 10px var(--mono); border:1px solid var(--line-strong); color:var(--muted); }
+  .level-row.active .num { background:rgba(124,92,255,.24); border-color:rgba(124,92,255,.6); color:#fff; }
+  .level-row.done .num { background:rgba(52,211,153,.2); border-color:rgba(52,211,153,.5); color:#a7f3d0; }
+  .level-row b { display:block; font-size:12.5px; font-weight:600; }
+  .level-row small { font-size:10px; color:var(--dim); }
+  .level-row .state { font:600 9px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+  .level-row.active .state { color:var(--cyan); }
+  .level-row.done .state { color:var(--green); }
+
+  .gate { border-color:rgba(34,211,238,.4); box-shadow:0 0 0 1px rgba(34,211,238,.08), 0 30px 80px -40px rgba(34,211,238,.4); }
+  .gate-q { font-size:14.5px; font-weight:620; line-height:1.4; margin:4px 0 11px; }
+  .gate-opt { display:block; width:100%; text-align:left; margin-bottom:6px; padding:8px 11px; border-radius:9px; border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--text); font-size:12.5px; line-height:1.4; cursor:pointer; }
+  .gate-opt:hover:not([disabled]) { border-color:var(--line-strong); background:rgba(255,255,255,.06); }
+  .gate-opt.correct { border-color:rgba(52,211,153,.6); background:rgba(52,211,153,.13); }
+  .gate-opt.wrong { border-color:rgba(251,113,133,.6); background:rgba(251,113,133,.1); }
+  .gate-why { font-size:11.5px; line-height:1.55; color:var(--muted); margin-top:8px; border-left:2px solid var(--cyan); padding-left:9px; }
+  .gate-why b { color:#dff8ff; }
+  .build-grid { display:grid; gap:5px; max-height:220px; overflow:auto; padding-right:2px; }
+  .build-btn { width:100%; text-align:left; padding:6px 9px; border-radius:8px; border:1px solid var(--line); background:rgba(255,255,255,.025); color:var(--muted); font:11px var(--mono); cursor:pointer; }
+  .build-btn:hover:not([disabled]) { color:var(--text); border-color:var(--line-strong); background:rgba(255,255,255,.06); }
+  .build-btn[disabled] { opacity:.4; cursor:default; }
+  .build-btn.done { color:#a7f3d0; border-color:rgba(52,211,153,.28); background:rgba(52,211,153,.06); }
+  .result-token { font:700 34px/1 var(--sans); letter-spacing:-.04em; background:linear-gradient(90deg,var(--cyan),var(--lime)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .prob { display:grid; grid-template-columns:64px 1fr 40px; gap:8px; align-items:center; font-size:11px; margin-bottom:5px; }
+  .prob .bar { height:7px; border-radius:7px; background:rgba(255,255,255,.06); overflow:hidden; }
+  .prob .bar i { display:block; height:100%; background:linear-gradient(90deg,var(--brand),var(--cyan)); }
+  .prob .mono { text-align:right; color:var(--muted); font-size:10px; }
+  .prob.top { color:var(--text); }
+  .confetti { position:absolute; inset:0; pointer-events:none; z-index:6; }
+  @media (max-width:620px){ .stage-top { flex-direction:column; } .stage-stats { justify-content:flex-start; } #stage { aspect-ratio: 4/4.6; } .stage-hint { top:118px; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="lab-nav">
+  <div class="lab-nav__in">
+    <a class="brand" href="../preview.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2.2" fill="#fff"/><circle cx="5" cy="18" r="2.2" fill="#fff" opacity=".85"/><circle cx="19" cy="18" r="2.2" fill="#fff" opacity=".85"/><path d="M12 7.2 6.4 15.8M12 7.2l5.6 8.6M7.2 18h9.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span>Zero to Hero<small>3D build lab</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Lab navigation">
+      <a class="nav-link hide-sm" href="./index.html">All labs</a>
+      <a class="nav-link hide-sm" href="./quiz.html">Quiz</a>
+      <a class="nav-link" href="../preview.html">Showcase</a>
+      <a class="nav-link" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="lab-head">
+    <span class="eyebrow">Lab 10 · 3D build game</span>
+    <h1>Build a brain. Understand every wire.</h1>
+    <p class="lede">Four levels, sixteen connections, one working network. Click a node on the left, then a node on the right to wire it. Every level ends with a question, and the narration explains what the network just learned to do.</p>
+  </div>
+
+  <div class="game-shell">
+    <section class="panel stage-panel" aria-labelledby="stage-label">
+      <h2 id="stage-label" class="sr-only">3D neural network build stage</h2>
+      <div id="stage" role="img" aria-label="3D neural network with five layers: tokens, embeddings, attention, feed-forward, and output. Use the build panel on the right to connect nodes without a mouse.">
+        <div id="stage-status" style="position:absolute;inset:0;display:grid;place-items:center;color:#99a3ba;font-size:13px;text-align:center;padding:24px;z-index:1">Loading 3D scene…</div>
+      </div>
+      <div class="stage-top" aria-hidden="false">
+        <div class="stage-level">
+          <span class="k" id="level-kicker">Level 1 of 4</span>
+          <span class="t" id="level-title">Embeddings</span>
+          <span class="o" id="level-objective">Wire every token into the embedding layer.</span>
+        </div>
+        <div class="stage-stats">
+          <span class="pill">XP <b id="hud-xp">0</b></span>
+          <span class="pill">Wires <b id="hud-wires">0 / 4</b></span>
+          <button class="btn btn--sm" type="button" id="voice-toggle" aria-pressed="true" title="Toggle narration">Voice: on</button>
+        </div>
+      </div>
+      <div class="stage-hint" id="stage-hint" role="status"></div>
+      <div class="subtitle speaking" id="subtitle" aria-live="polite">
+        <span class="spk" aria-hidden="true"></span>
+        <span id="subtitle-text">Press <b>Start the build</b> to begin. The narration explains each concept as your network grows.</span>
+      </div>
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+    </section>
+
+    <aside class="game-side" aria-label="Game controls">
+      <section class="panel" aria-labelledby="start-h">
+        <div class="panel-head"><h2 id="start-h">Mission</h2><span class="tiny dim" id="mission-state">ready</span></div>
+        <p class="small muted" id="mission-copy">Wire five layers into a working transformer. Each correct connection earns XP. Each level ends with one concept question.</p>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn btn--primary btn--block" type="button" id="start">Start the build</button>
+          <button class="btn btn--block" type="button" id="inference" disabled>Run inference</button>
+          <button class="btn btn--ghost btn--sm" type="button" id="restart">Restart</button>
+        </div>
+        <p class="tiny dim" style="margin-top:8px">No mouse? Use the build panel below — every connection is a real button.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="levels-h">
+        <div class="panel-head"><h2 id="levels-h">Your build</h2><span class="tiny dim" id="xp-total">0 XP</span></div>
+        <div id="level-list"></div>
+      </section>
+
+      <section class="panel gate" id="gate" hidden aria-labelledby="gate-h">
+        <div class="panel-head"><h2 id="gate-h">Level gate</h2><span class="chip chip--live">answer to continue</span></div>
+        <div class="gate-q" id="gate-q"></div>
+        <div id="gate-options"></div>
+        <div class="gate-why" id="gate-why" hidden></div>
+      </section>
+
+      <section class="panel" aria-labelledby="build-h">
+        <div class="panel-head"><h2 id="build-h">Build panel</h2><span class="tiny dim" id="build-count">4 options</span></div>
+        <p class="tiny dim" style="margin-bottom:8px">Keyboard and screen-reader friendly alternative to clicking the 3D scene.</p>
+        <div class="build-grid" id="build-grid"></div>
+      </section>
+
+      <section class="panel" id="result" hidden aria-labelledby="result-h">
+        <div class="panel-head"><h2 id="result-h">Inference result</h2><span class="chip">toy scoring</span></div>
+        <p class="tiny dim" style="margin-bottom:4px">Next-token distribution:</p>
+        <div class="result-token" id="result-token">—</div>
+        <div id="result-probs" style="margin-top:10px"></div>
+        <p class="tiny dim" style="margin-top:10px">This scoring is illustrative. The connections and interactions are real; the probabilities are not from a trained model.</p>
+      </section>
+
+      <div class="reality">
+        <span aria-hidden="true">✓</span>
+        <div><b>What is real here:</b> the graph you build, the XP, the gates, the narration state, and the final animation are all real. The 3D view uses WebGL and falls back to a 2D canvas when WebGL is unavailable.</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer class="lab-foot">
+  <div class="lab-foot__in">
+    <span>LLM From Zero to Hero · MIT License · <span data-year></span></span>
+    <span><a href="./index.html">All live labs</a> · <a href="../preview.html">Showcase</a> · <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero">Source</a></span>
+  </div>
+</footer>
+
+<script src="./assets/lab.js"></script>
+<script type="module">
+import * as THREE from "./vendor/three.module.min.js";
+
+const L = window.Lab;
+const $ = (s, r) => (r || document).querySelector(s);
+
+/* ------------------------------------------------------------------ data */
+
+const X = [-8, -4, 0, 4, 8];
+const LAYERS = [
+  { key: "tokens", title: "TOKENS", color: 0x22d3ee, labels: ["the", "cat", "sat", "on"] },
+  { key: "embed", title: "EMBEDDINGS", color: 0x7c5cff, labels: ["e1", "e2", "e3", "e4"] },
+  { key: "attn", title: "ATTENTION", color: 0xf472b6, labels: ["a1", "a2", "a3", "a4", "a5"] },
+  { key: "ffn", title: "FEED-FORWARD", color: 0xfbbf24, labels: ["f1", "f2", "f3", "f4"] },
+  { key: "output", title: "OUTPUT", color: 0xa3e635, labels: ["warm", "quiet", "loud"] }
+];
+
+const LEVELS = [
+  {
+    title: "Embeddings", from: 0, to: 1, need: 4,
+    objective: "Wire every token into the embedding layer.",
+    intro: "Level one. Embeddings. A token is just an integer ID. The embedding table turns that ID into a dense vector, and similar words end up pointing in similar directions. Wire each token into the embedding layer.",
+    done: "Embeddings complete. The sentence is now a matrix, four tokens with four vectors. From here on, the model does arithmetic on meaning.",
+    quiz: {
+      q: "What does an embedding turn a token into?",
+      options: ["A dense vector of numbers", "A compressed image", "A new word in the vocabulary", "A database index"],
+      answer: 0,
+      why: "An embedding maps a discrete token ID to a dense vector. Directions in that space tend to carry meaning, which is why vector arithmetic can look semantic."
+    }
+  },
+  {
+    title: "Attention", from: 1, to: 2, need: 5,
+    objective: "Connect the embedding layer to five attention nodes.",
+    intro: "Level two. Attention. Each token projects a query, a key, and a value. Queries compare with keys, softmax turns the scores into weights that sum to one, and the values are mixed. This is how a pronoun finds the noun it refers to.",
+    done: "Attention online. Every token now carries context from the other tokens. The word it can finally tell what it refers to.",
+    quiz: {
+      q: "In scaled dot-product attention, what does softmax produce?",
+      options: ["Weights that are positive and sum to one", "A sorted list of tokens", "An exact copy of the values", "A binary mask only"],
+      answer: 0,
+      why: "Softmax exponentiates the scaled scores and normalizes by their sum. The result is a probability distribution over keys, used to weight the values."
+    }
+  },
+  {
+    title: "Feed-forward", from: 2, to: 3, need: 4,
+    objective: "Wire the attention layer into the feed-forward network.",
+    intro: "Level three. The feed-forward network. Two linear layers with a nonlinearity between them, applied to each position independently. Much of the model's stored knowledge is believed to live in these weights.",
+    done: "Feed-forward wired. Each token has been transformed on its own, with far more capacity to store patterns and facts.",
+    quiz: {
+      q: "Why is a nonlinearity needed between the two linear layers of a feed-forward network?",
+      options: ["Without it, the two linear layers collapse into one linear transform", "It makes the model smaller", "It removes the need for attention", "It guarantees perfect accuracy"],
+      answer: 0,
+      why: "A composition of linear maps is still linear. The nonlinearity (GELU, ReLU, SiLU) is what gives the block the capacity to represent complex functions."
+    }
+  },
+  {
+    title: "Output head", from: 3, to: 4, need: 3,
+    objective: "Connect the feed-forward layer to the output candidates.",
+    intro: "Final level. The output head. The last hidden vector is compared with every vocabulary embedding. Softmax turns those scores into a probability for each next token. Then the model samples or takes the argmax.",
+    done: "Output head connected. The network is complete. Run inference and watch the prediction happen.",
+    quiz: {
+      q: "What does the model compare the final hidden vector against to predict the next token?",
+      options: ["Every token embedding in the vocabulary", "The training loss", "The optimizer state", "The tokenizer's merge list"],
+      answer: 0,
+      why: "The final hidden state is projected and compared with output embeddings, producing one logit per vocabulary token. Softmax converts those logits into probabilities."
+    }
+  }
+];
+
+const NODES = [];
+LAYERS.forEach((layer, li) => {
+  const n = layer.labels.length;
+  layer.labels.forEach((label, i) => {
+    const y = (i - (n - 1) / 2) * 1.5;
+    NODES.push({
+      id: "L" + li + "N" + i,
+      layer: li,
+      index: i,
+      label,
+      x: X[li],
+      baseY: y,
+      z: (i % 3 - 1) * 0.55,
+      color: layer.color,
+      phase: li * 1.7 + i * 2.1,
+      mesh: null,
+      ring: null
+    });
+  });
+});
+const nodeById = (id) => NODES.find((n) => n.id === id);
+
+const state = {
+  started: false,
+  level: 0,
+  xp: 0,
+  conns: [],
+  selected: null,
+  gate: false,
+  built: false,
+  inference: false,
+  done: false,
+  voice: true,
+  gateWrong: []
+};
+
+/* ---------------------------------------------------------------- voice */
+
+let subtitleTimer = null;
+function setSubtitle(text, speaking) {
+  const el = $("#subtitle-text");
+  const box = $("#subtitle");
+  if (!el) return;
+  el.innerHTML = text;
+  box.classList.toggle("speaking", !!speaking && state.voice);
+  clearTimeout(subtitleTimer);
+  if (speaking && state.voice) {
+    subtitleTimer = setTimeout(() => box.classList.remove("speaking"), 4000);
+  }
+}
+
+function narrate(text, opts) {
+  setSubtitle(text, true);
+  if (!state.voice || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/<[^>]*>/g, ""));
+    u.lang = "en-US";
+    u.rate = 1.02;
+    u.pitch = 1;
+    u.volume = 1;
+    u.onend = () => $("#subtitle").classList.remove("speaking");
+    u.onerror = () => $("#subtitle").classList.remove("speaking");
+    window.speechSynthesis.speak(u);
+  } catch (e) { /* narration is optional */ }
+}
+
+$("#voice-toggle").addEventListener("click", () => {
+  state.voice = !state.voice;
+  const btn = $("#voice-toggle");
+  btn.setAttribute("aria-pressed", String(state.voice));
+  btn.textContent = "Voice: " + (state.voice ? "on" : "off");
+  if (!state.voice && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  $("#subtitle").classList.toggle("speaking", state.voice);
+  L.announce("Narration " + (state.voice ? "on" : "off"));
+  if (state.voice) narrate("Narration on. I will explain each concept as the network grows.");
+});
+
+/* ------------------------------------------------------------------ 3D */
+
+let scene, camera, renderer, group, nodeMeshes = [], bgPoints, useWebGL = true;
+let raycaster, pointer;
+const clockStart = performance.now();
+
+function makeTextSprite(text, color, big) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256; canvas.height = 72;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, 256, 72);
+  ctx.font = (big ? "700 30px " : "600 34px ") + "system-ui, -apple-system, Segoe UI, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = color || "#e9edf9";
+  ctx.shadowColor = "rgba(0,0,0,.85)";
+  ctx.shadowBlur = 8;
+  ctx.fillText(text, 128, 38);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(big ? 3.4 : 1.9, big ? 0.95 : 0.53, 1);
+  return sprite;
+}
+
+function makeRingSprite() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128; canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  ctx.strokeStyle = "#22d3ee";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(64, 64, 52, 0, Math.PI * 2);
+  ctx.stroke();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex, transparent: true, depthWrite: false, opacity: 0.95,
+    blending: THREE.AdditiveBlending
+  }));
+  sprite.scale.set(1.5, 1.5, 1);
+  return sprite;
+}
+
+function buildScene() {
+  const stage = $("#stage");
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.domElement.setAttribute("aria-hidden", "true");
+  renderer.domElement.setAttribute("tabindex", "0");
+  stage.appendChild(renderer.domElement);
+
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(50, 1.7, 0.1, 120);
+  camera.position.set(0, 2.4, 17);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 1.35));
+  const key = new THREE.PointLight(0x7c5cff, 120, 70);
+  key.position.set(-8, 8, 12);
+  scene.add(key);
+  const fill = new THREE.PointLight(0x22d3ee, 90, 70);
+  fill.position.set(9, -5, 10);
+  scene.add(fill);
+
+  group = new THREE.Group();
+  scene.add(group);
+
+  // starfield
+  const starGeo = new THREE.BufferGeometry();
+  const starPos = new Float32Array(1400 * 3);
+  const rnd = L.seeded(4242);
+  for (let i = 0; i < 1400; i++) {
+    const r = 18 + rnd() * 26;
+    const theta = rnd() * Math.PI * 2;
+    const phi = Math.acos(2 * rnd() - 1);
+    starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    starPos[i * 3 + 1] = r * Math.cos(phi) * 0.7;
+    starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+  }
+  starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+  bgPoints = new THREE.Points(starGeo, new THREE.PointsMaterial({
+    color: 0x8fa2d8, size: 0.07, transparent: true, opacity: 0.75, sizeAttenuation: true
+  }));
+  scene.add(bgPoints);
+
+  // layer titles
+  LAYERS.forEach((layer, li) => {
+    const s = makeTextSprite(layer.title, "#9aa8c8", true);
+    s.position.set(X[li], 4.1, 0);
+    group.add(s);
+  });
+
+  // nodes
+  NODES.forEach((node) => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: node.color,
+      emissive: node.color,
+      emissiveIntensity: 0.5,
+      roughness: 0.32,
+      metalness: 0.2
+    });
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.33, 32, 20), mat);
+    mesh.position.set(node.x, node.baseY, node.z);
+    mesh.userData.nodeId = node.id;
+
+    const glow = new THREE.Mesh(
+      new THREE.SphereGeometry(0.52, 22, 14),
+      new THREE.MeshBasicMaterial({
+        color: node.color, transparent: true, opacity: 0.11,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      })
+    );
+    mesh.add(glow);
+
+    const label = makeTextSprite(node.label, "#eef2ff");
+    label.position.set(0, 0.68, 0);
+    mesh.add(label);
+
+    const ring = makeRingSprite();
+    ring.visible = false;
+    mesh.add(ring);
+
+    group.add(mesh);
+    node.mesh = mesh;
+    node.glow = glow;
+    node.ring = ring;
+    nodeMeshes.push(mesh);
+  });
+
+  raycaster = new THREE.Raycaster();
+  pointer = new THREE.Vector2();
+
+  resize3D();
+  window.addEventListener("resize", L.debounce(resize3D, 120));
+  renderer.domElement.addEventListener("pointerdown", onStageClick);
+  renderer.domElement.addEventListener("pointermove", onStageMove);
+
+  requestAnimationFrame(animate3D);
+}
+
+function resize3D() {
+  if (!renderer) return;
+  const stage = $("#stage");
+  const w = stage.clientWidth || 640;
+  const h = stage.clientHeight || 420;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+
+function pickNode(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(nodeMeshes, false);
+  return hits.length ? hits[0].object.userData.nodeId : null;
+}
+
+function onStageClick(e) {
+  const id = pickNode(e.clientX, e.clientY);
+  if (id) handleNode(id);
+}
+
+function onStageMove(e) {
+  if (!useWebGL || !renderer) return;
+  const id = pickNode(e.clientX, e.clientY);
+  renderer.domElement.style.cursor = id ? "pointer" : "default";
+}
+
+function animate3D(t) {
+  if (!useWebGL) return;
+  const time = (t || performance.now()) / 1000;
+  const reduced = L.reducedMotion();
+  const bob = reduced ? 0 : 1;
+
+  if (!reduced) {
+    group.rotation.y = Math.sin(time * 0.16) * 0.16;
+    group.rotation.x = Math.sin(time * 0.11) * 0.035;
+    camera.position.x = Math.sin(time * 0.1) * 0.55;
+    camera.lookAt(0, 0, 0);
+    bgPoints.rotation.y = time * 0.012;
+  }
+
+  NODES.forEach((node) => {
+    const y = node.baseY + Math.sin(time * 1.15 + node.phase) * 0.07 * bob;
+    node.mesh.position.y = y;
+    if (node.ring.visible) {
+      const s = 1.5 + Math.sin(time * 3.2) * 0.09;
+      node.ring.scale.set(s, s, 1);
+    }
+    if (node.pulse) {
+      const k = 1 + Math.sin(time * 6) * 0.08;
+      node.mesh.scale.setScalar(k);
+    }
+  });
+
+  state.conns.forEach((c) => {
+    const a = nodeById(c.from), b = nodeById(c.to);
+    if (!a || !b || !c.line) return;
+    const pos = c.line.geometry.attributes.position.array;
+    pos[0] = a.mesh.position.x; pos[1] = a.mesh.position.y; pos[2] = a.mesh.position.z;
+    pos[3] = b.mesh.position.x; pos[4] = b.mesh.position.y; pos[5] = b.mesh.position.z;
+    c.line.geometry.attributes.position.needsUpdate = true;
+    const target = 0.62;
+    c.line.material.opacity = Math.min(target, c.line.material.opacity + 0.03);
+    if (c.flow) {
+      const p = 0.5 + Math.sin(time * 4 + c.spawn) * 0.5;
+      c.line.material.opacity = 0.35 + p * 0.5;
+    }
+  });
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate3D);
+}
+
+/* ------------------------------------------------------------- 2D fallback */
+
+let ctx2d, canvas2d, fallbackW = 0, fallbackH = 0, fallbackTime = 0;
+
+function init2D() {
+  useWebGL = false;
+  const stage = $("#stage");
+  stage.innerHTML = "";
+  stage.style.background = "radial-gradient(90% 80% at 50% 30%, rgba(124,92,255,.14), transparent 60%), #05060c";
+  canvas2d = document.createElement("canvas");
+  canvas2d.setAttribute("role", "img");
+  canvas2d.setAttribute("aria-label", "2D neural network. Use the build panel to connect nodes.");
+  stage.appendChild(canvas2d);
+  ctx2d = canvas2d.getContext("2d");
+  resize2D();
+  window.addEventListener("resize", L.debounce(resize2D, 120));
+  canvas2d.addEventListener("pointerdown", (e) => {
+    const rect = canvas2d.getBoundingClientRect();
+    const id = pick2D(e.clientX - rect.left, e.clientY - rect.top);
+    if (id) handleNode(id);
+  });
+  canvas2d.addEventListener("pointermove", (e) => {
+    const rect = canvas2d.getBoundingClientRect();
+    canvas2d.style.cursor = pick2D(e.clientX - rect.left, e.clientY - rect.top) ? "pointer" : "default";
+  });
+  requestAnimationFrame(loop2D);
+}
+
+function resize2D() {
+  if (!canvas2d) return;
+  const stage = $("#stage");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  fallbackW = stage.clientWidth || 640;
+  fallbackH = stage.clientHeight || 420;
+  canvas2d.width = Math.round(fallbackW * dpr);
+  canvas2d.height = Math.round(fallbackH * dpr);
+  canvas2d.style.width = "100%";
+  canvas2d.style.height = "100%";
+  ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function pos2D(node) {
+  const padX = 64, padY = 90;
+  const x = padX + node.layer * (fallbackW - padX * 2) / 4;
+  const n = LAYERS[node.layer].labels.length;
+  const span = Math.min(fallbackH - padY * 2, 320);
+  const step = span / Math.max(1, n - 1);
+  const y = fallbackH / 2 + (node.index - (n - 1) / 2) * step;
+  return { x, y };
+}
+
+function pick2D(x, y) {
+  let best = null, bestD = 26;
+  NODES.forEach((node) => {
+    const p = pos2D(node);
+    const d = Math.hypot(p.x - x, p.y - y);
+    if (d < bestD) { bestD = d; best = node.id; }
+  });
+  return best;
+}
+
+function loop2D(t) {
+  fallbackTime = (t || 0) / 1000;
+  const w = fallbackW, h = fallbackH;
+  ctx2d.clearRect(0, 0, w, h);
+
+  for (let i = 0; i < 90; i++) {
+    const r = L.seeded(i + 1);
+    ctx2d.fillStyle = "rgba(143,162,216," + (0.10 + r() * 0.25) + ")";
+    ctx2d.fillRect(r() * w, r() * h, 1.3, 1.3);
+  }
+
+  ctx2d.textAlign = "center";
+  ctx2d.font = "700 10px ui-monospace, monospace";
+  LAYERS.forEach((layer, li) => {
+    ctx2d.fillStyle = "rgba(154,168,200,.75)";
+    ctx2d.fillText(layer.title, 64 + li * (w - 128) / 4, 30);
+  });
+
+  state.conns.forEach((c) => {
+    const a = nodeById(c.from), b = nodeById(c.to);
+    if (!a || !b) return;
+    const pa = pos2D(a), pb = pos2D(b);
+    ctx2d.strokeStyle = "rgba(124,92,255,.5)";
+    ctx2d.lineWidth = c.flow ? 2.4 : 1.4;
+    ctx2d.beginPath();
+    ctx2d.moveTo(pa.x, pa.y);
+    ctx2d.lineTo(pb.x, pb.y);
+    ctx2d.stroke();
+  });
+
+  NODES.forEach((node) => {
+    const p = pos2D(node);
+    const col = "#" + node.color.toString(16).padStart(6, "0");
+    const selected = state.selected === node.id;
+    const bob = L.reducedMotion() ? 0 : Math.sin(fallbackTime * 1.2 + node.phase) * 3;
+    const r = selected ? 15 : 11;
+
+    ctx2d.save();
+    ctx2d.shadowColor = col;
+    ctx2d.shadowBlur = selected ? 26 : 12;
+    ctx2d.fillStyle = col;
+    ctx2d.beginPath();
+    ctx2d.arc(p.x, p.y + bob, r, 0, Math.PI * 2);
+    ctx2d.fill();
+    ctx2d.restore();
+
+    if (selected) {
+      ctx2d.strokeStyle = "#22d3ee";
+      ctx2d.lineWidth = 2;
+      ctx2d.beginPath();
+      ctx2d.arc(p.x, p.y + bob, r + 7, 0, Math.PI * 2);
+      ctx2d.stroke();
+    }
+
+    ctx2d.fillStyle = "#eef2ff";
+    ctx2d.font = "600 10px system-ui, sans-serif";
+    ctx2d.fillText(node.label, p.x, p.y + bob - r - 7);
+  });
+
+  requestAnimationFrame(loop2D);
+}
+
+/* --------------------------------------------------------------- gameplay */
+
+function connKey(a, b) { return a + ">" + b; }
+
+function currentConns() {
+  return state.conns.filter((c) => c.level === state.level);
+}
+
+function setHint(text) {
+  const el = $("#stage-hint");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(setHint.t);
+  setHint.t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function setRing(node, visible) { if (node && node.ring) node.ring.visible = visible; }
+function resetNodeVisual(node) {
+  setRing(node, false);
+  if (node.mesh) {
+    node.mesh.scale.setScalar(1);
+    node.mesh.material.emissiveIntensity = 0.5;
+  }
+}
+
+function selectNode(node) {
+  if (state.selected === node.id) {
+    state.selected = null;
+    resetNodeVisual(node);
+    return;
+  }
+  NODES.forEach(resetNodeVisual);
+  state.selected = node.id;
+  setRing(node, true);
+  if (node.mesh) {
+    node.mesh.scale.setScalar(1.18);
+    node.mesh.material.emissiveIntensity = 1.1;
+  }
+  setHint("Now choose a node in the " + LAYERS[LEVELS[state.level].to].title + " layer.");
+}
+
+function addConnection(fromId, toId) {
+  const lvl = LEVELS[state.level];
+  const key = connKey(fromId, toId);
+  if (state.conns.some((c) => c.key === key)) {
+    L.toast("Those nodes are already connected");
+    return false;
+  }
+  if (currentConns().length >= lvl.need) {
+    L.toast("This level is already wired — answer the gate");
+    return false;
+  }
+  const a = nodeById(fromId), b = nodeById(toId);
+  if (!a || !b) return false;
+
+  let line = null;
+  if (useWebGL && scene) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+    const mat = new THREE.LineBasicMaterial({
+      color: b.color, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    line = new THREE.Line(geo, mat);
+    group.add(line);
+  }
+
+  const conn = { from: fromId, to: toId, key, level: state.level, line, spawn: Math.random() * 10, flow: false };
+  state.conns.push(conn);
+  state.xp += 10;
+  state.selected = null;
+  NODES.forEach(resetNodeVisual);
+
+  b.pulse = true;
+  setTimeout(() => { b.pulse = false; if (b.mesh) b.mesh.scale.setScalar(1); }, 700);
+  if (b.mesh) {
+    b.mesh.material.emissiveIntensity = 1.2;
+    setTimeout(() => { if (b.mesh) b.mesh.material.emissiveIntensity = 0.5; }, 700);
+  }
+
+  L.announce("Connected " + a.label + " to " + b.label + ". " + currentConns().length + " of " + lvl.need + " wires.");
+  updateUI();
+
+  if (currentConns().length >= lvl.need) openGate();
+  return true;
+}
+
+function handleNode(id) {
+  if (!state.started) { L.toast("Press “Start the build” first"); return; }
+  if (state.gate) { L.toast("Answer the level gate to continue"); return; }
+  if (state.built || state.inference) { L.toast("The network is complete — run inference"); return; }
+
+  const node = nodeById(id);
+  if (!node) return;
+  const lvl = LEVELS[state.level];
+
+  if (node.layer === lvl.from) { selectNode(node); return; }
+  if (state.selected && node.layer === lvl.to) {
+    addConnection(state.selected, node.id);
+    return;
+  }
+  if (node.layer === lvl.to) {
+    setHint("Pick a source node on the left first.");
+    return;
+  }
+  setHint("That layer is not part of this level.");
+}
+
+function openGate() {
+  state.gate = true;
+  state.gateWrong = [];
+  const lvl = LEVELS[state.level];
+  $("#gate").hidden = false;
+  $("#gate-q").textContent = lvl.quiz.q;
+  renderGateOptions();
+  $("#gate-why").hidden = true;
+  narrate("Level complete. One question to lock it in. " + lvl.quiz.q, true);
+  $("#gate").scrollIntoView({ block: "nearest", behavior: L.reducedMotion() ? "auto" : "smooth" });
+  updateUI();
+}
+
+function renderGateOptions() {
+  const quiz = LEVELS[state.level].quiz;
+  const wrap = $("#gate-options");
+  wrap.innerHTML = quiz.options.map((opt, i) =>
+    '<button class="gate-opt" type="button" data-i="' + i + '">' + L.esc(opt) + '</button>'
+  ).join("");
+  L.$$(".gate-opt", wrap).forEach((btn) => {
+    btn.addEventListener("click", () => answerGate(parseInt(btn.getAttribute("data-i"), 10), btn));
+  });
+}
+
+function answerGate(choice, btn) {
+  const lvl = LEVELS[state.level];
+  const quiz = lvl.quiz;
+  if (choice === quiz.answer) {
+    L.$$(".gate-opt").forEach((b, i) => {
+      b.disabled = true;
+      if (i === quiz.answer) b.classList.add("correct");
+    });
+    $("#gate-why").hidden = false;
+    $("#gate-why").innerHTML = "<b>Correct.</b> " + L.esc(quiz.why) +
+      '<div class="btn-row" style="margin-top:9px"><button class="btn btn--primary btn--sm" type="button" id="gate-continue">Continue</button></div>';
+    $("#gate-continue").addEventListener("click", advanceLevel);
+    $("#gate-continue").focus({ preventScroll: true });
+    state.xp += 25;
+    updateUI();
+    L.announce("Correct. " + quiz.why);
+  } else {
+    btn.classList.add("wrong");
+    btn.disabled = true;
+    $("#gate-why").hidden = false;
+    $("#gate-why").innerHTML = "<b>Not quite.</b> " + L.esc(quiz.why) +
+      '<div class="btn-row" style="margin-top:9px"><button class="btn btn--sm" type="button" id="gate-retry">Try again</button></div>';
+    $("#gate-retry").addEventListener("click", () => {
+      state.gateWrong = [];
+      renderGateOptions();
+      $("#gate-why").hidden = true;
+    });
+    L.announce("Not quite. " + quiz.why);
+  }
+}
+
+function advanceLevel() {
+  const finished = LEVELS[state.level];
+  state.gate = false;
+  $("#gate").hidden = true;
+  state.level++;
+  if (state.level < LEVELS.length) {
+    narrate(finished.done + " " + LEVELS[state.level].intro, true);
+    updateUI();
+    L.toast("Level " + (state.level + 1) + " unlocked");
+  } else {
+    completeBuild();
+  }
+}
+
+function completeBuild() {
+  state.built = true;
+  narrate(LEVELS[LEVELS.length - 1].done + " The hidden state is ready. Press Run inference and I will show you how the next token is chosen.", true);
+  $("#inference").disabled = false;
+  updateUI();
+  L.toast("Network complete — run inference");
+}
+
+function toyProbs() {
+  const outs = NODES.filter((n) => n.layer === 4);
+  const scores = outs.map((n) => {
+    const incoming = state.conns.filter((c) => c.to === n.id).length;
+    const seed = n.label.split("").reduce((s, ch) => s + ch.charCodeAt(0), 0);
+    return incoming * 1.4 + (seed % 37) / 37;
+  });
+  const max = Math.max.apply(null, scores);
+  const ex = scores.map((s) => Math.exp(s - max));
+  const total = L.sum(ex);
+  return outs.map((n, i) => ({ token: n.label, p: ex[i] / total }))
+    .sort((a, b) => b.p - a.p);
+}
+
+function runInference() {
+  if (!state.built || state.inference) return;
+  state.inference = true;
+  $("#inference").disabled = true;
+  narrate("Forward pass. The tokens flow through the embeddings, attention, and feed-forward layers. The final vector is compared with every output embedding, and softmax turns the scores into a probability distribution.", true);
+
+  state.conns.forEach((c) => { c.flow = true; });
+  NODES.forEach((n) => { n.pulse = true; });
+
+  const duration = L.reducedMotion() ? 600 : 2800;
+  setTimeout(() => {
+    state.conns.forEach((c) => { c.flow = false; });
+    NODES.forEach((n) => {
+      n.pulse = false;
+      if (n.mesh) n.mesh.scale.setScalar(1);
+    });
+    const probs = toyProbs();
+    const top = probs[0];
+    state.done = true;
+    state.inference = false;
+
+    const result = $("#result");
+    result.hidden = false;
+    $("#result-token").textContent = top.token;
+    $("#result-probs").innerHTML = probs.map((p, i) =>
+      '<div class="prob' + (i === 0 ? " top" : "") + '"><span>' + L.esc(p.token) + '</span><span class="bar"><i style="width:' +
+      (p.p * 100).toFixed(1) + '%"></i></span><span class="mono">' + (p.p * 100).toFixed(1) + '%</span></div>'
+    ).join("");
+    result.scrollIntoView({ block: "nearest", behavior: L.reducedMotion() ? "auto" : "smooth" });
+
+    narrate("Inference complete. The next token is " + top.token + ". That is the whole loop: tokenize, embed, attend, transform, predict. You built it, level by level. Final score: " + state.xp + " XP.", true);
+    L.toast("Inference complete · " + state.xp + " XP");
+    confetti();
+    updateUI();
+  }, duration);
+}
+
+function confetti() {
+  const wrap = $("#confetti");
+  if (!wrap || L.reducedMotion()) return;
+  wrap.innerHTML = "";
+  const colors = ["#22d3ee", "#7c5cff", "#a3e635", "#f472b6", "#fbbf24"];
+  for (let i = 0; i < 36; i++) {
+    const d = document.createElement("span");
+    d.style.cssText = "position:absolute;left:50%;top:42%;width:6px;height:6px;border-radius:2px;background:" +
+      colors[i % colors.length] + ";opacity:.95;transform:translate(-50%,-50%)";
+    wrap.appendChild(d);
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 80 + Math.random() * 220;
+    d.animate([
+      { transform: "translate(-50%,-50%) rotate(0deg)", opacity: 1 },
+      { transform: "translate(calc(-50% + " + Math.cos(ang) * dist + "px), calc(-50% + " + Math.sin(ang) * dist + "px)) rotate(" + (Math.random() * 720 - 360) + "deg)", opacity: 0 }
+    ], { duration: 900 + Math.random() * 700, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" });
+  }
+}
+
+/* -------------------------------------------------------------------- UI */
+
+function updateUI() {
+  const lvl = LEVELS[Math.min(state.level, LEVELS.length - 1)];
+  const done = state.level >= LEVELS.length;
+  $("#level-kicker").textContent = done ? "Build complete" : "Level " + (state.level + 1) + " of " + LEVELS.length;
+  $("#level-title").textContent = done ? "Network complete" : lvl.title;
+  $("#level-objective").textContent = done ? "Run inference in the side panel." : lvl.objective;
+  $("#hud-xp").textContent = state.xp;
+  const wireTotal = state.conns.length;
+  const wireNeed = state.conns.length + (done ? 0 : Math.max(0, lvl.need - currentConns().length));
+  $("#hud-wires").textContent = wireTotal + " / " + wireNeed;
+  $("#xp-total").textContent = state.xp + " XP";
+  $("#mission-state").textContent = state.done ? "complete" : state.built ? "built" : state.gate ? "gate" : state.started ? "in progress" : "ready";
+
+  const list = $("#level-list");
+  list.innerHTML = LEVELS.map((l, i) => {
+    const cls = i < state.level ? "done" : i === state.level ? "active" : "";
+    const st = i < state.level ? "done" : i === state.level ? (state.gate ? "gate" : "active") : "locked";
+    return '<div class="level-row ' + cls + '"><span class="num">' + (i + 1) + '</span>' +
+      '<span><b>' + l.title + '</b><small>' + l.need + ' connections</small></span>' +
+      '<span class="state">' + st + '</span></div>';
+  }).join("");
+
+  renderBuildPanel();
+  $("#inference").disabled = !state.built || state.inference;
+  if (state.built && !state.inference) $("#start").textContent = "Network built";
+}
+
+function renderBuildPanel() {
+  const grid = $("#build-grid");
+  if (state.built || state.inference) {
+    grid.innerHTML = '<p class="small muted" style="margin:0">All layers are wired. Run inference to see the forward pass.</p>';
+    $("#build-count").textContent = "complete";
+    return;
+  }
+  if (state.gate) {
+    grid.innerHTML = '<p class="small muted" style="margin:0">Answer the level gate to unlock the next layer.</p>';
+    $("#build-count").textContent = "gate";
+    return;
+  }
+  if (!state.started) {
+    grid.innerHTML = '<p class="small muted" style="margin:0">Press Start, then connect nodes here or in the 3D scene.</p>';
+    $("#build-count").textContent = "waiting";
+    return;
+  }
+  const lvl = LEVELS[state.level];
+  const froms = NODES.filter((n) => n.layer === lvl.from);
+  const tos = NODES.filter((n) => n.layer === lvl.to);
+  const options = [];
+  froms.forEach((a) => {
+    tos.forEach((b) => {
+      const key = connKey(a.id, b.id);
+      const made = state.conns.some((c) => c.key === key);
+      options.push({ key, a, b, made });
+    });
+  });
+  grid.innerHTML = options.map((o) =>
+    '<button class="build-btn' + (o.made ? " done" : "") + '" type="button" data-from="' + o.a.id + '" data-to="' + o.b.id + '"' +
+    (o.made ? " disabled" : "") + '>' + (o.made ? "✓ " : "") + L.esc(o.a.label) + " → " + L.esc(o.b.label) + '</button>'
+  ).join("");
+  $("#build-count").textContent = currentConns().length + " / " + lvl.need + " wired";
+  L.$$(".build-btn", grid).forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.disabled) return;
+      const from = btn.getAttribute("data-from");
+      const to = btn.getAttribute("data-to");
+      const a = nodeById(from);
+      if (!a) return;
+      NODES.forEach((n) => { setRing(n, false); if (n.mesh) n.mesh.scale.setScalar(1); });
+      state.selected = from;
+      const ok = addConnection(from, to);
+      if (ok) {
+        setRing(a, false);
+        state.selected = null;
+      }
+    });
+  });
+}
+
+/* ------------------------------------------------------------------ boot */
+
+function startGame() {
+  state.started = true;
+  $("#start").textContent = "Building…";
+  $("#start").disabled = true;
+  narrate(LEVELS[0].intro, true);
+  updateUI();
+  L.announce("Game started. Level one: embeddings.");
+}
+
+$("#start").addEventListener("click", startGame);
+$("#inference").addEventListener("click", runInference);
+$("#restart").addEventListener("click", () => {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  state.started = false;
+  state.level = 0;
+  state.xp = 0;
+  state.conns.forEach((c) => { if (c.line && group) group.remove(c.line); });
+  state.conns = [];
+  state.selected = null;
+  state.gate = false;
+  state.built = false;
+  state.inference = false;
+  state.done = false;
+  NODES.forEach((n) => {
+    n.pulse = false;
+    resetNodeVisual(n);
+  });
+  $("#gate").hidden = true;
+  $("#result").hidden = true;
+  $("#start").disabled = false;
+  $("#start").textContent = "Start the build";
+  $("#voice-toggle").setAttribute("aria-pressed", String(state.voice));
+  $("#voice-toggle").textContent = "Voice: " + (state.voice ? "on" : "off");
+  setSubtitle("Press <b>Start the build</b> to begin. The narration explains each concept as your network grows.", false);
+  updateUI();
+  L.toast("Restarted");
+});
+
+// boot renderer
+try {
+  buildScene();
+  const status = $("#stage-status");
+  if (status) status.remove();
+} catch (e) {
+  init2D();
+  const status = $("#stage-status");
+  if (status) status.remove();
+}
+updateUI();
+$("#inference").disabled = true;
+</script>
+</body>
+</html>

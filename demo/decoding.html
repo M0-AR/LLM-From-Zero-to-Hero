@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<title>Decoding Studio — Temperature, top-k, and nucleus sampling</title>
+<meta name="description" content="Shape a next-token distribution with temperature, top-k and top-p, then sample real autoregressive text from a tiny hand-authored bigram model.">
+<link rel="stylesheet" href="./assets/lab.css">
+<style>
+  .output { min-height: 120px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.25); padding: 18px; font: 500 21px/1.65 var(--sans); letter-spacing:-.01em; }
+  .output .gentok { display:inline; border-radius:5px; padding:1px 4px; margin:0 1px; background:rgba(34,211,238,.12); border-bottom:2px solid rgba(34,211,238,.45); color:#eafcff; }
+  .output .gentok.newest { background:rgba(34,211,238,.30); box-shadow:0 0 0 2px rgba(34,211,238,.25); }
+  .dist-row { display:grid; grid-template-columns: 72px 1fr 48px; gap:9px; align-items:center; margin-bottom:6px; font-size:12px; transition:opacity .2s; }
+  .dist-row .bar { height:10px; border-radius:6px; background:rgba(255,255,255,.05); overflow:hidden; }
+  .dist-row .bar i { display:block; height:100%; background:linear-gradient(90deg,var(--brand),var(--cyan)); transition:width .2s; }
+  .dist-row.cut { opacity:.32; }
+  .dist-row.cut .bar i { background:#4b5268; }
+  .dist-row .mono { text-align:right; color:var(--muted); font-size:10.5px; }
+  .dist-row.nucleus .bar { outline:1px dashed rgba(34,211,238,.7); outline-offset:2px; }
+  .dist-row .token { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dist-row .token small { color:var(--dim); font-weight:400; }
+  .legendline { display:flex; gap:14px; flex-wrap:wrap; font-size:10.5px; color:var(--dim); margin-top:8px; }
+  .legendline i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; }
+  .sample-strip { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .sample-strip span { font: 11px var(--mono); border:1px solid var(--line); border-radius:6px; padding:3px 6px; color:var(--muted); }
+  .seg button { min-width: 64px; }
+  @media (max-width:600px){ .output { font-size:18px; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="lab-nav">
+  <div class="lab-nav__in">
+    <a class="brand" href="../preview.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2.2" fill="#fff"/><circle cx="5" cy="18" r="2.2" fill="#fff" opacity=".85"/><circle cx="19" cy="18" r="2.2" fill="#fff" opacity=".85"/><path d="M12 7.2 6.4 15.8M12 7.2l5.6 8.6M7.2 18h9.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span>Zero to Hero<small>Interactive lab</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Lab navigation">
+      <a class="nav-link hide-sm" href="./index.html">All labs</a>
+      <a class="nav-link hide-sm" href="./game.html">3D game</a>
+      <a class="nav-link" href="../preview.html">Showcase</a>
+      <a class="nav-link" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="lab-head">
+    <span class="eyebrow">Lab 05 · Decoding</span>
+    <h1>Same model. Different dice.</h1>
+    <p class="lede">A language model outputs a probability for every possible next token. Decoding is how you turn that distribution into text. Move the three knobs and watch the distribution, the entropy, and the generated sentence change.</p>
+  </div>
+
+  <div class="split" style="grid-template-columns: minmax(0,1.25fr) minmax(0,.75fr)">
+    <section class="panel" aria-labelledby="out-h">
+      <div class="panel-head">
+        <h2 id="out-h">Generated text</h2>
+        <span class="chip chip--live">autoregressive · real sampling</span>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label for="prompt">Prompt</label>
+        <input id="prompt" type="text" value="The cat sat on the" autocomplete="off">
+      </div>
+      <div class="btn-row" style="margin-bottom:6px">
+        <button class="btn btn--sm" type="button" data-prompt="The cat sat on the">Cat</button>
+        <button class="btn btn--sm" type="button" data-prompt="Once upon a">Story</button>
+        <button class="btn btn--sm" type="button" data-prompt="The model learned to">Model</button>
+        <button class="btn btn--sm" type="button" data-prompt="The moon rose over the">Night</button>
+      </div>
+
+      <div class="output" id="output" aria-live="polite"></div>
+
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn btn--primary" type="button" id="generate">Generate 8 tokens</button>
+        <button class="btn" type="button" id="step">Generate 1</button>
+        <button class="btn" type="button" id="undo">Undo</button>
+        <button class="btn" type="button" id="reset">Reset</button>
+        <button class="btn btn--ghost btn--sm" type="button" id="copy">Copy</button>
+      </div>
+
+      <hr class="hr">
+      <div class="grid g3">
+        <div class="field"><label for="temp">Temperature <output id="temp-out">0.90</output></label>
+          <input id="temp" type="range" min="0.1" max="2" step="0.05" value="0.9">
+          <p class="tiny dim" id="temp-note" style="margin-top:4px">Balanced</p>
+        </div>
+        <div class="field"><label for="topk">Top-k <output id="topk-out">10</output></label>
+          <input id="topk" type="range" min="1" max="10" step="1" value="10">
+          <p class="tiny dim" style="margin-top:4px">Keep the k best candidates</p>
+        </div>
+        <div class="field"><label for="topp">Top-p <output id="topp-out">0.90</output></label>
+          <input id="topp" type="range" min="0.1" max="1" step="0.05" value="0.9">
+          <p class="tiny dim" style="margin-top:4px">Nucleus mass to keep</p>
+        </div>
+      </div>
+      <div class="field" style="margin-top:6px">
+        <label>Selection</label>
+        <div class="seg" id="mode" role="group" aria-label="Sampling mode">
+          <button type="button" data-mode="sample" aria-pressed="true">Sample</button>
+          <button type="button" data-mode="greedy" aria-pressed="false">Greedy</button>
+        </div>
+      </div>
+      <p class="tiny dim" style="margin-top:10px">The model is a tiny hand-authored bigram table: each word has a list of possible continuations. That keeps the demo fast, offline, and honest about its scale.</p>
+    </section>
+
+    <div class="grid" style="gap:16px">
+      <section class="panel" aria-labelledby="dist-h">
+        <div class="panel-head"><h2 id="dist-h">Next-token distribution</h2><span class="mono tiny dim" id="context-label">after “the”</span></div>
+        <div id="dist"></div>
+        <div class="legendline">
+          <span><i style="background:linear-gradient(90deg,#7c5cff,#22d3ee)"></i>kept</span>
+          <span><i style="background:#4b5268"></i>filtered</span>
+          <span><i style="border:1px dashed #22d3ee"></i>nucleus edge</span>
+        </div>
+        <div class="grid g3" style="margin-top:14px">
+          <div class="stat"><span>Entropy</span><strong id="entropy" style="font-size:18px">—</strong></div>
+          <div class="stat"><span>Kept</span><strong id="kept" style="font-size:18px">—</strong></div>
+          <div class="stat"><span>Top prob.</span><strong id="topprob" style="font-size:18px">—</strong></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="tips-h">
+        <div class="panel-head"><h2 id="tips-h">What the knobs do</h2></div>
+        <dl class="kv">
+          <dt>Temperature</dt><dd>Divides logits before softmax. Low = sharp and repetitive, high = flat and surprising.</dd>
+          <dt>Top-k</dt><dd>Deletes everything outside the k most likely tokens, then renormalizes.</dd>
+          <dt>Top-p</dt><dd>Keeps the smallest set whose probabilities add up to p. The cutoff adapts to how confident the model is.</dd>
+          <dt>Greedy</dt><dd>Always picks the single most likely token. Deterministic and prone to loops.</dd>
+        </dl>
+      </section>
+
+      <div class="reality">
+        <span aria-hidden="true">✓</span>
+        <div><b>What is real here:</b> temperature scaling, top-k, nucleus filtering, renormalization, entropy, and sampling all run for real. The language model is a hand-authored bigram table, not a neural network.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="lab-foot">
+  <div class="lab-foot__in">
+    <span>LLM From Zero to Hero · MIT License · <span data-year></span></span>
+    <span><a href="./index.html">All live labs</a> · <a href="../preview.html">Showcase</a> · <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero">Source</a></span>
+  </div>
+</footer>
+
+<script src="./assets/lab.js"></script>
+<script>
+(function () {
+  "use strict";
+  var L = window.Lab;
+
+  var TABLE = {
+    "the": { cat: 3.2, dog: 3.0, mat: 2.4, moon: 2.2, idea: 1.6, code: 1.0, storm: 0.7, truth: 0.8, dragon: 0.5, silence: 0.4 },
+    "cat": { sat: 3.5, sleeps: 3.0, watched: 2.3, dreamed: 1.9, ran: 1.4, vanished: 0.9, "purred": 1.6 },
+    "dog": { barked: 3.2, sat: 2.8, ran: 2.4, slept: 2.0, waited: 1.5, "wagged": 1.2 },
+    "mat": { and: 2.0, while: 1.7, under: 1.2, near: 0.9, ".": 1.8, "again": 1.0 },
+    "sat": { on: 3.4, down: 2.2, quietly: 1.8, there: 1.2, "still": 1.0 },
+    "on": { the: 3.0, a: 2.2, warm: 1.8, cold: 1.4, soft: 1.2, "top": 0.8 },
+    "warm": { mat: 2.2, floor: 2.0, light: 1.6, bread: 1.2, ".": 1.0 },
+    "cold": { night: 2.2, wind: 2.0, water: 1.6, floor: 1.2, ".": 1.0 },
+    "moon": { rose: 2.4, hung: 2.0, glowed: 1.8, ".": 1.2, "over": 1.6 },
+    "rose": { over: 2.0, above: 1.8, slowly: 1.4, ".": 1.0 },
+    "over": { the: 3.0, a: 1.6, hills: 1.4, water: 1.2 },
+    "once": { upon: 4.0, again: 1.2, more: 0.8 },
+    "upon": { a: 4.0, the: 2.0 },
+    "a": { time: 2.4, quiet: 2.0, storm: 1.6, dragon: 1.4, question: 1.2, door: 1.0 },
+    "time": { there: 2.2, when: 2.0, and: 1.4, ".": 1.0 },
+    "quiet": { voice: 2.2, room: 2.0, morning: 1.6, ".": 1.0 },
+    "model": { learned: 2.8, predicted: 2.2, watched: 1.8, generated: 1.6, ".": 1.0 },
+    "learned": { to: 3.6, from: 2.0, that: 1.2, quickly: 1.4 },
+    "to": { predict: 2.6, speak: 2.2, learn: 2.0, listen: 1.8, run: 1.2 },
+    "predict": { the: 2.8, tokens: 2.2, words: 1.8, ".": 1.0 },
+    "tokens": { from: 1.8, and: 1.6, ".": 1.4, "next": 1.2 },
+    "night": { was: 2.0, fell: 1.8, and: 1.4, ".": 1.0 }
+  };
+  var FALLBACK = { ".": 1.6, and: 1.4, the: 1.2, quietly: 0.8, again: 0.7 };
+
+  var state = { prompt: "The cat sat on the", generated: [], mode: "sample" };
+  var els = {
+    prompt: L.$("#prompt"), output: L.$("#output"), generate: L.$("#generate"),
+    step: L.$("#step"), undo: L.$("#undo"), reset: L.$("#reset"), copy: L.$("#copy"),
+    temp: L.$("#temp"), tempOut: L.$("#temp-out"), tempNote: L.$("#temp-note"),
+    topk: L.$("#topk"), topkOut: L.$("#topk-out"), topp: L.$("#topp"), toppOut: L.$("#topp-out"),
+    dist: L.$("#dist"), ctx: L.$("#context-label"), entropy: L.$("#entropy"),
+    kept: L.$("#kept"), topprob: L.$("#topprob"), mode: L.$("#mode")
+  };
+
+  function normalize(w) { return w.toLowerCase().replace(/[^a-z']/g, ""); }
+  function logitsFor(word) { return TABLE[normalize(word)] || FALLBACK; }
+  function lastWord() {
+    var toks = state.prompt.trim().split(/\s+/);
+    return state.generated.length ? state.generated[state.generated.length - 1].text : toks[toks.length - 1] || "the";
+  }
+
+  function distribution() {
+    var logits = logitsFor(lastWord());
+    var temp = Math.max(0.05, parseFloat(els.temp.value));
+    var items = Object.keys(logits).map(function (t) {
+      return { token: t, logit: logits[t], p: 0 };
+    });
+    var scaled = items.map(function (it) { return it.logit / temp; });
+    var probs = L.softmax(scaled);
+    items.forEach(function (it, i) { it.p = probs[i]; });
+    items.sort(function (a, b) { return b.p - a.p; });
+    var base = items.map(function (it) { return { token: it.token, p: it.p }; });
+
+    var k = Math.min(parseInt(els.topk.value, 10), items.length);
+    var kept = items.slice(0, k).map(function (it) { return Object.assign({}, it); });
+    var p = parseFloat(els.topp.value);
+    var cum = 0, nucleusCount = 0;
+    for (var i = 0; i < kept.length; i++) {
+      cum += kept[i].p; nucleusCount++;
+      if (cum >= p - 1e-9) break;
+    }
+    nucleusCount = Math.max(1, nucleusCount);
+    var finalItems = kept.map(function (it, i) {
+      return { token: it.token, p: it.p, kept: i < nucleusCount, nucleus: i === nucleusCount - 1 };
+    });
+    var mass = L.sum(finalItems.filter(function (x) { return x.kept; }).map(function (x) { return x.p; })) || 1;
+    finalItems.forEach(function (it) { it.pFinal = it.kept ? it.p / mass : 0; });
+    var entropy = -finalItems.filter(function (x) { return x.kept; }).reduce(function (s, x) {
+      return s + x.pFinal * Math.log2(x.pFinal);
+    }, 0);
+    return { base: base, items: finalItems, entropy: entropy, kept: nucleusCount, top: finalItems[0] };
+  }
+
+  function pick(d) {
+    if (state.mode === "greedy") return d.items[0].token;
+    var kept = d.items.filter(function (x) { return x.kept; });
+    var r = Math.random();
+    var acc = 0;
+    for (var i = 0; i < kept.length; i++) {
+      acc += kept[i].pFinal;
+      if (r <= acc) return kept[i].token;
+    }
+    return kept[kept.length - 1].token;
+  }
+
+  function renderOutput() {
+    var html = '<span class="muted">' + L.esc(state.prompt) + '</span> ';
+    html += state.generated.map(function (g, i) {
+      var cls = "gentok" + (i === state.generated.length - 1 ? " newest" : "");
+      return '<span class="' + cls + '" title="sampled with p=' + (g.p * 100).toFixed(1) + '%">' + L.esc(g.text) + '</span>';
+    }).join(" ");
+    els.output.innerHTML = html;
+  }
+
+  function renderDist() {
+    var d = distribution();
+    els.ctx.textContent = "after “" + lastWord().toLowerCase() + "”";
+    var max = Math.max.apply(null, d.items.map(function (x) { return x.p; })) || 1;
+    els.dist.innerHTML = d.items.map(function (x) {
+      var cls = "dist-row" + (x.kept ? "" : " cut") + (x.nucleus ? " nucleus" : "");
+      return '<div class="' + cls + '"><span class="token" title="' + L.esc(x.token) + '">' + L.esc(x.token) +
+        (x.nucleus ? ' <small>←</small>' : '') + '</span><span class="bar"><i style="width:' +
+        (x.p / max * 100).toFixed(1) + '%"></i></span><span class="mono">' + (x.pFinal ? (x.pFinal * 100).toFixed(1) : (x.p * 100).toFixed(1)) + '%</span></div>';
+    }).join("");
+    els.entropy.textContent = d.entropy.toFixed(2) + " bits";
+    els.kept.textContent = d.kept + " / " + d.items.length;
+    els.topprob.textContent = (d.top.pFinal * 100).toFixed(0) + "%";
+  }
+
+  function updateNotes() {
+    var t = parseFloat(els.temp.value);
+    els.tempOut.textContent = t.toFixed(2);
+    els.tempNote.textContent = t < 0.6 ? "Focused, repetitive" : t < 1.15 ? "Balanced" : t < 1.6 ? "Creative, risky" : "Chaotic";
+    els.topkOut.textContent = els.topk.value;
+    els.toppOut.textContent = parseFloat(els.topp.value).toFixed(2);
+  }
+
+  function render() { renderOutput(); renderDist(); updateNotes(); }
+
+  function stepOnce() {
+    var d = distribution();
+    var token = pick(d);
+    var item = d.items.filter(function (x) { return x.token === token; })[0];
+    state.generated.push({ text: token, p: item ? item.pFinal : 0 });
+    renderOutput();
+    renderDist();
+    L.announce("Generated " + token + (item ? ", probability " + Math.round(item.pFinal * 100) + " percent" : ""));
+  }
+
+  var genTimer = null;
+  function generateMany(n) {
+    clearInterval(genTimer);
+    var count = 0;
+    var delay = L.reducedMotion ? 0 : 130;
+    function tick() {
+      if (count >= n) { clearInterval(genTimer); return; }
+      stepOnce(); count++;
+    }
+    tick();
+    if (delay) genTimer = setInterval(tick, delay);
+  }
+
+  els.generate.addEventListener("click", function () { generateMany(8); });
+  els.step.addEventListener("click", function () { generateMany(1); });
+  els.undo.addEventListener("click", function () {
+    clearInterval(genTimer);
+    state.generated.pop(); render();
+  });
+  els.reset.addEventListener("click", function () {
+    clearInterval(genTimer);
+    state.prompt = els.prompt.value.trim() || "The cat sat on the";
+    state.generated = []; render();
+  });
+  els.copy.addEventListener("click", function () {
+    var text = state.prompt + " " + state.generated.map(function (g) { return g.text; }).join(" ");
+    L.copy(text, "Copied generated text");
+  });
+  els.prompt.addEventListener("change", function () {
+    clearInterval(genTimer);
+    state.prompt = els.prompt.value.trim() || "The cat sat on the";
+    state.generated = []; render();
+  });
+  L.$$("[data-prompt]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      els.prompt.value = b.getAttribute("data-prompt");
+      state.prompt = els.prompt.value; state.generated = []; render();
+    });
+  });
+  [els.temp, els.topk, els.topp].forEach(function (s) {
+    s.addEventListener("input", function () { renderDist(); updateNotes(); });
+  });
+  els.mode.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-mode]");
+    if (!b) return;
+    L.$$("button", els.mode).forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+    b.setAttribute("aria-pressed", "true");
+    state.mode = b.getAttribute("data-mode");
+    L.announce(state.mode === "greedy" ? "Greedy decoding" : "Sampling mode");
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

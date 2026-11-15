@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If this curriculum or its live labs helped your work, cite the repository."
+title: "LLM From Zero to Hero"
+abstract: "A sequential, hands-on curriculum for large language models: 21 notebooks, ten live browser labs, a 3D build game, and a 30-question explained quiz."
+authors:
+  - family-names: "Al-Ashmar"
+    given-names: "Mohamad"
+repository-code: "https://github.com/M0-AR/LLM-From-Zero-to-Hero"
+url: "https://m0-ar.github.io/LLM-From-Zero-to-Hero/"
+license: MIT
+version: 1.0.0
+date-released: "2026-11-16"
+type: software
+keywords:
+  - large language models
+  - transformers
+  - attention
+  - education
+  - interactive

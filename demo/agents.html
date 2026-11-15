@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<title>Agent Loop — Think, act, observe, repeat</title>
+<meta name="description" content="Run a transparent ReAct-style agent with real local tools: search, calculator, clock, and unit conversion. See every thought, action, and observation.">
+<link rel="stylesheet" href="./assets/lab.css">
+<style>
+  .trace { display:grid; gap:8px; margin-top:10px; }
+  .step { border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:rgba(255,255,255,.02); animation:stepin .25s ease both; }
+  @keyframes stepin { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+  .step .kind { font: 700 9px var(--mono); letter-spacing:.13em; text-transform:uppercase; color:var(--dim); }
+  .step.thought { border-left:3px solid #a78bfa; }
+  .step.action { border-left:3px solid #fbbf24; }
+  .step.observation { border-left:3px solid #22d3ee; }
+  .step.final { border-left:3px solid #a3e635; }
+  .step .body { font-size:12.5px; line-height:1.6; margin-top:3px; }
+  .step code { font: 11px var(--mono); background:rgba(255,255,255,.06); padding:1px 5px; border-radius:4px; }
+  .tool-card { border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:flex; gap:10px; align-items:flex-start; }
+  .tool-card .icon { width:26px; height:26px; border-radius:7px; display:grid; place-items:center; background:rgba(124,92,255,.14); color:#c4b5fd; font:700 11px var(--mono); flex:none; }
+  .tool-card b { font-size:12px; }
+  .tool-card p { font-size:10.5px; color:var(--dim); margin:2px 0 0; line-height:1.45; }
+  .tool-card .uses { margin-left:auto; font:10px var(--mono); color:var(--dim); }
+  .goal-row { display:flex; gap:8px; }
+  .goal-row input { flex:1; }
+  .status-dot { width:7px; height:7px; border-radius:50%; background:var(--dim); display:inline-block; margin-right:5px; }
+  .status-dot.live { background:var(--amber); box-shadow:0 0 8px var(--amber); animation:pulse 1s infinite; }
+  .status-dot.done { background:var(--lime); }
+  @keyframes pulse { 50% { opacity:.4; } }
+  .answer-card { border-color:rgba(163,230,53,.25); }
+  .mono.small-code { font-size:11px; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="lab-nav">
+  <div class="lab-nav__in">
+    <a class="brand" href="../preview.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2.2" fill="#fff"/><circle cx="5" cy="18" r="2.2" fill="#fff" opacity=".85"/><circle cx="19" cy="18" r="2.2" fill="#fff" opacity=".85"/><path d="M12 7.2 6.4 15.8M12 7.2l5.6 8.6M7.2 18h9.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span>Zero to Hero<small>Interactive lab</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Lab navigation">
+      <a class="nav-link hide-sm" href="./index.html">All labs</a>
+      <a class="nav-link hide-sm" href="./game.html">3D game</a>
+      <a class="nav-link" href="../preview.html">Showcase</a>
+      <a class="nav-link" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="lab-head">
+    <span class="eyebrow">Lab 08 · Agents</span>
+    <h1>Think, act, observe, repeat.</h1>
+    <p class="lede">An agent is a language model wrapped in a loop with tools. This one uses a transparent rule-based policy instead of an LLM, but the loop is real: it plans, calls local tools, reads the results, and writes an answer. Every step is visible.</p>
+  </div>
+
+  <div class="split" style="grid-template-columns: minmax(0,1.2fr) minmax(0,.8fr)">
+    <section class="panel" aria-labelledby="run-h">
+      <div class="panel-head">
+        <h2 id="run-h">Agent run</h2>
+        <span class="tiny dim"><span class="status-dot" id="status-dot"></span><span id="status">idle</span></span>
+      </div>
+
+      <div class="goal-row">
+        <div class="field" style="flex:1">
+          <label for="goal">Goal</label>
+          <input id="goal" type="text" value="What is 18% of 250, and then add 30?" autocomplete="off">
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn btn--sm" type="button" data-goal="What is 18% of 250, and then add 30?">Arithmetic</button>
+        <button class="btn btn--sm" type="button" data-goal="Find the context window fact and compute 15% of 128000">Search + math</button>
+        <button class="btn btn--sm" type="button" data-goal="Why does RAG reduce hallucination?">Knowledge</button>
+        <button class="btn btn--sm" type="button" data-goal="Convert 12 kilometers to miles">Convert</button>
+        <button class="btn btn--sm" type="button" data-goal="What time is it in UTC?">Clock</button>
+      </div>
+
+      <div class="btn-row" style="margin:12px 0">
+        <button class="btn btn--primary" type="button" id="run">Run agent</button>
+        <button class="btn" type="button" id="step">Step</button>
+        <button class="btn" type="button" id="reset">Reset</button>
+        <span class="tiny dim" style="margin-left:auto">max 6 steps</span>
+      </div>
+
+      <div id="trace" class="trace" aria-live="polite" aria-label="Agent trace"></div>
+      <div id="scratch" class="callout mono" style="font-size:11px;margin-top:12px;display:none"></div>
+    </section>
+
+    <div class="grid" style="gap:16px">
+      <section class="panel answer-card" aria-labelledby="final-h">
+        <div class="panel-head"><h2 id="final-h">Final answer</h2><span class="chip">grounded in tool output</span></div>
+        <div id="answer" class="answer" style="font-size:14px;line-height:1.7">Run the agent to see the answer it builds from observations.</div>
+      </section>
+
+      <section class="panel" aria-labelledby="tools-h">
+        <div class="panel-head"><h2 id="tools-h">Tools</h2><span class="tiny dim">local · no network</span></div>
+        <div class="grid" style="gap:8px">
+          <div class="tool-card"><span class="icon">01</span><div><b>search</b><p>TF-IDF search over a small knowledge base.</p></div><span class="uses" id="uses-search">0</span></div>
+          <div class="tool-card"><span class="icon">02</span><div><b>calculator</b><p>Sandboxed arithmetic with + − × ÷ and parentheses.</p></div><span class="uses" id="uses-calc">0</span></div>
+          <div class="tool-card"><span class="icon">03</span><div><b>clock</b><p>Reads the current date and time from your browser.</p></div><span class="uses" id="uses-clock">0</span></div>
+          <div class="tool-card"><span class="icon">04</span><div><b>convert</b><p>Kilometres ↔ miles, kilograms ↔ pounds, Celsius ↔ Fahrenheit.</p></div><span class="uses" id="uses-convert">0</span></div>
+        </div>
+      </section>
+
+      <div class="reality">
+        <span aria-hidden="true">✓</span>
+        <div><b>What is real here:</b> every tool call executes for real and every observation comes from that execution. The planner is a small hand-written policy, not a language model, so this is a faithful view of the loop rather than a simulation of a frontier agent.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="lab-foot">
+  <div class="lab-foot__in">
+    <span>LLM From Zero to Hero · MIT License · <span data-year></span></span>
+    <span><a href="./index.html">All live labs</a> · <a href="../preview.html">Showcase</a> · <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero">Source</a></span>
+  </div>
+</footer>
+
+<script src="./assets/lab.js"></script>
+<script>
+(function () {
+  "use strict";
+  var L = window.Lab;
+
+  var STOP = "a an and are as at be because been but by can could did do does for from had has have how i if in into is it its just me more most no not of on or our out over so than that the their them then there these they this to too up was we were what when where which who why will with you your".split(" ");
+  var STOP_SET = {};
+  STOP.forEach(function (w) { STOP_SET[w] = true; });
+
+  var CORPUS = [
+    { title: "RAG and hallucination", text: "Retrieval-augmented generation puts retrieved passages in the prompt as evidence. It reduces hallucination when retrieval finds the right passage, because the model can quote grounded text and cite a source. If retrieval fails, the model may still answer confidently from its parameters." },
+    { title: "Context windows", text: "The context window is the maximum number of tokens a model can attend to at once. A larger window allows more evidence and longer conversations, but attention cost grows with length and models can lose information in the middle of a very long prompt." },
+    { title: "LoRA", text: "LoRA freezes the base weights and trains two small low-rank matrices. For a 4096 by 4096 matrix with rank 8, the adapter stores 8 times 8192 parameters, which is 65536 parameters instead of more than 16 million." },
+    { title: "Temperature and top-p", text: "Temperature divides logits before softmax, controlling sharpness. Top-p keeps the smallest set of tokens whose probabilities sum to a threshold p. Lower temperature and lower top-p make output more predictable." },
+    { title: "Tokenization", text: "Byte-pair encoding learns frequent subword merges from a corpus. Common words become single tokens, rare words split into pieces, and bytes provide a fallback for anything unseen." },
+    { title: "Agents", text: "An agent plans, calls tools, observes results, and decides what to do next. Reliable agents bound the number of steps, check permissions, and verify tool output before acting on it." },
+    { title: "Evaluation", text: "A benchmark is meaningful only when it is held out and uncontaminated. LLM-as-judge scoring is cheap but can inherit verbosity and position biases, so it should be validated against human ratings." },
+    { title: "Quantization", text: "Quantization stores weights at lower precision such as 8-bit or 4-bit integers. It reduces memory and bandwidth, often speeding up inference, at the cost of a small accuracy loss." }
+  ];
+
+  var state = { running: false, queue: [], index: 0, observations: [], timer: null, uses: { search: 0, calc: 0, clock: 0, convert: 0 } };
+  var els = {
+    goal: L.$("#goal"), run: L.$("#run"), step: L.$("#step"), reset: L.$("#reset"),
+    trace: L.$("#trace"), answer: L.$("#answer"), status: L.$("#status"), dot: L.$("#status-dot"),
+    scratch: L.$("#scratch"),
+    useSearch: L.$("#uses-search"), useCalc: L.$("#uses-calc"), useClock: L.$("#uses-clock"), useConvert: L.$("#uses-convert")
+  };
+
+  function contentTerms(text) {
+    return (text.toLowerCase().match(/[a-z0-9][a-z0-9'-]*/g) || []).filter(function (t) {
+      return !STOP_SET[t] && t.length > 1;
+    });
+  }
+  function count(terms) {
+    var m = {};
+    terms.forEach(function (t) { m[t] = (m[t] || 0) + 1; });
+    return m;
+  }
+  function buildIndex() {
+    var docs = CORPUS.map(function (d) {
+      var toks = contentTerms(d.title + " " + d.text);
+      return { title: d.title, text: d.text, tf: count(toks), len: toks.length };
+    });
+    var df = {};
+    docs.forEach(function (d) { Object.keys(d.tf).forEach(function (t) { df[t] = (df[t] || 0) + 1; }); });
+    return { docs: docs, df: df, N: docs.length };
+  }
+  var INDEX = buildIndex();
+  function idf(t) { return Math.log((INDEX.N + 1) / ((INDEX.df[t] || 0) + 1)) + 1; }
+
+  function toolSearch(query) {
+    var q = contentTerms(query);
+    if (!q.length) return { ok: false, text: "Empty search query." };
+    var best = null;
+    INDEX.docs.forEach(function (d) {
+      var score = 0;
+      q.forEach(function (t) { if (d.tf[t]) score += idf(t) * (d.tf[t] / d.len) * 4 + idf(t) * 0.35; });
+      if (!best || score > best.score) best = { doc: d, score: score };
+    });
+    if (!best || best.score <= 0) return { ok: false, text: "No matching document in the local knowledge base." };
+    var sentences = best.doc.text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [best.doc.text];
+    var bestSentence = sentences[0], bestScore = -1;
+    sentences.forEach(function (s) {
+      var toks = contentTerms(s), tf = count(toks), score = 0;
+      q.forEach(function (t) { if (tf[t]) score += idf(t) * (tf[t] / toks.length + 0.5); });
+      if (score > bestScore) { bestScore = score; bestSentence = s.trim(); }
+    });
+    return { ok: true, text: bestSentence + " [" + best.doc.title + "]", source: best.doc.title, score: best.score };
+  }
+
+  function safeCalc(expr) {
+    var clean = String(expr).replace(/[×x]/gi, "*").replace(/÷/g, "/").replace(/\^/g, "**");
+    if (!/^[\d+\-*/().\s]+$/.test(clean)) return { ok: false, text: "Unsupported characters in expression." };
+    try {
+      var val = Function('"use strict";return (' + clean + ")")();
+      if (typeof val !== "number" || !isFinite(val)) throw new Error("not finite");
+      return { ok: true, text: clean.replace(/\s+/g, " ") + " = " + (Math.round(val * 1e6) / 1e6), value: val };
+    } catch (e) {
+      return { ok: false, text: "Could not evaluate that expression." };
+    }
+  }
+
+  function toolClock() {
+    var now = new Date();
+    return { ok: true, text: now.toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC") };
+  }
+
+  function toolConvert(goal) {
+    var m = goal.match(/(\d+(?:\.\d+)?)\s*(kilometers?|km|miles?|mi|kilograms?|kg|pounds?|lb|celsius|fahrenheit|c|f)\s*(?:to|in|into)\s*(kilometers?|km|miles?|mi|kilograms?|kg|pounds?|lb|celsius|fahrenheit|c|f)/i);
+    if (!m) return { ok: false, text: "I can convert km↔miles, kg↔lb, and °C↔°F. Try: convert 12 kilometers to miles." };
+    var val = parseFloat(m[1]);
+    var from = m[2].toLowerCase(), to = m[3].toLowerCase();
+    function family(u) {
+      if (/^(kilometers?|km)$/.test(u)) return "km";
+      if (/^(miles?|mi)$/.test(u)) return "mi";
+      if (/^(kilograms?|kg)$/.test(u)) return "kg";
+      if (/^(pounds?|lb)$/.test(u)) return "lb";
+      if (/^(celsius|c)$/.test(u)) return "c";
+      if (/^(fahrenheit|f)$/.test(u)) return "f";
+    }
+    var f = family(from), t = family(to);
+    var out, unit;
+    if (f === "km" && t === "mi") { out = val * 0.621371; unit = "miles"; }
+    else if (f === "mi" && t === "km") { out = val / 0.621371; unit = "kilometers"; }
+    else if (f === "kg" && t === "lb") { out = val * 2.20462; unit = "pounds"; }
+    else if (f === "lb" && t === "kg") { out = val / 2.20462; unit = "kilograms"; }
+    else if (f === "c" && t === "f") { out = val * 9 / 5 + 32; unit = "°F"; }
+    else if (f === "f" && t === "c") { out = (val - 32) * 5 / 9; unit = "°C"; }
+    else return { ok: false, text: "Those units are not compatible in this demo." };
+    return { ok: true, text: val + " " + from + " = " + (Math.round(out * 1000) / 1000) + " " + unit };
+  }
+
+  function extractMath(goal) {
+    var m = goal.match(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)/i);
+    if (m) {
+      var expr = "(" + m[1] + "/100)*" + m[2];
+      var rest = goal.slice(goal.indexOf(m[0]) + m[0].length);
+      var op = rest.match(/\b(?:and\s+then|then|and)\s+(add|plus|subtract|minus|multiply|divide|times)\s+(\d+(?:\.\d+)?)/i);
+      if (op) {
+        var map = { add: "+", plus: "+", subtract: "-", minus: "-", multiply: "*", divide: "/", times: "*" };
+        expr += " " + map[op[1].toLowerCase()] + " " + op[2];
+      }
+      return expr;
+    }
+    var arith = goal.match(/(\d+(?:\.\d+)?(?:\s*[+\-*/x×÷]\s*\d+(?:\.\d+)?)+)/i);
+    if (arith) return arith[1];
+    return null;
+  }
+
+  function cleanSearchQuery(goal) {
+    return goal
+      .replace(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)/gi, " ")
+      .replace(/\b(?:and\s+then|then|and)\s+(?:add|plus|subtract|minus|multiply|divide|times)\s+\d+(?:\.\d+)?/gi, " ")
+      .replace(/\b(?:compute|calculate|what\s+is)\b/gi, " ")
+      .replace(/[\d.,%+\-*/()=]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function makePlan(goal) {
+    var g = goal.toLowerCase();
+    var plan = [];
+    if (/convert/.test(g)) return [{ tool: "convert", arg: goal }];
+    if (/\b(what time|current time|time is it|today'?s date|what date)\b/.test(g)) plan.push({ tool: "clock", arg: "" });
+    var expr = extractMath(goal);
+    if (expr) plan.push({ tool: "calculator", arg: expr });
+    var remainder = cleanSearchQuery(goal);
+    var remainingTerms = contentTerms(remainder);
+    var onlyMath = /^(what|is|compute|calculate|and|then|add|plus|subtract|minus|multiply|divide|times|of|the|to|by|\d|\s|[%.,+\-*/()=])*$/i.test(goal);
+    if (!onlyMath && remainingTerms.length >= 2) plan.push({ tool: "search", arg: remainder });
+    if (!plan.length) plan.push({ tool: "search", arg: goal });
+    return plan;
+  }
+
+  function toolName(t) {
+    return { search: "search", calculator: "calculator", clock: "clock", convert: "convert" }[t];
+  }
+
+  function runTool(tool, arg) {
+    if (tool === "search") { state.uses.search++; els.useSearch.textContent = state.uses.search; return toolSearch(arg); }
+    if (tool === "calculator") { state.uses.calc++; els.useCalc.textContent = state.uses.calc; return safeCalc(arg); }
+    if (tool === "clock") { state.uses.clock++; els.useClock.textContent = state.uses.clock; return toolClock(); }
+    if (tool === "convert") { state.uses.convert++; els.useConvert.textContent = state.uses.convert; return toolConvert(arg); }
+    return { ok: false, text: "Unknown tool." };
+  }
+
+  function thoughtFor(step, goal) {
+    if (step.tool === "calculator") return "This needs exact arithmetic, so I should use the calculator instead of guessing.";
+    if (step.tool === "search") return "The question asks for a fact. I should retrieve a grounded passage from the local knowledge base.";
+    if (step.tool === "clock") return "The user asks about the current time, which only a tool can know.";
+    if (step.tool === "convert") return "This is a unit conversion. I should use the converter to avoid an arithmetic slip.";
+    return "I need another observation.";
+  }
+
+  function addStep(kind, body, extra) {
+    var div = document.createElement("div");
+    div.className = "step " + kind;
+    div.innerHTML = '<div class="kind">' + kind + '</div><div class="body">' + body + (extra ? ' <span class="tiny dim">' + extra + '</span>' : '') + '</div>';
+    els.trace.appendChild(div);
+    div.scrollIntoView({ block: "nearest", behavior: L.reducedMotion ? "auto" : "smooth" });
+  }
+
+  function setStatus(text, cls) {
+    els.status.textContent = text;
+    els.dot.className = "status-dot" + (cls ? " " + cls : "");
+  }
+
+  function executeNext() {
+    if (state.index >= state.queue.length) { finish(); return false; }
+    var step = state.queue[state.index++];
+    addStep("thought", thoughtFor(step, els.goal.value));
+    var argText = step.arg ? ' <code>' + L.esc(step.arg) + '</code>' : "";
+    addStep("action", "<b>" + toolName(step.tool) + "</b>(" + argText + ")");
+    var result = runTool(step.tool, step.arg);
+    state.observations.push({ tool: step.tool, ok: result.ok, text: result.text, source: result.source });
+    addStep("observation", L.esc(result.text), result.ok ? "" : "tool returned an error");
+    els.scratch.style.display = "block";
+    els.scratch.innerHTML = "<b>Scratchpad</b><br>" + state.observations.map(function (o, i) {
+      return (i + 1) + ". [" + o.tool + "] " + L.esc(o.text);
+    }).join("<br>");
+    return true;
+  }
+
+  function finish() {
+    state.running = false;
+    clearInterval(state.timer);
+    var parts = [];
+    state.observations.forEach(function (o) {
+      if (o.tool === "calculator" && o.ok) parts.push("The calculation gives " + o.text.replace(/^.*=\s*/, "") + ".");
+      if (o.tool === "search" && o.ok) parts.push("According to the knowledge base: “" + o.text + "”");
+      if (o.tool === "clock" && o.ok) parts.push("The current time is " + o.text + ".");
+      if (o.tool === "convert" && o.ok) parts.push(o.text.charAt(0).toUpperCase() + o.text.slice(1) + ".");
+    });
+    if (!parts.length) parts.push("The available tools could not answer that goal. Try a question about the knowledge base, arithmetic, time, or unit conversion.");
+    els.answer.innerHTML = parts.map(function (p, i) { return '<div style="margin-bottom:8px">' + (i === 0 ? "" : '<span class="tiny dim">·</span> ') + L.highlightTerms(p, contentTerms(els.goal.value)) + '</div>'; }).join("");
+    addStep("final", "<b>Answer assembled from " + state.observations.length + " observation" + (state.observations.length === 1 ? "" : "s") + ".</b>");
+    setStatus("done", "done");
+    els.run.textContent = "Run agent";
+    L.announce("Agent finished.");
+  }
+
+  function reset() {
+    clearInterval(state.timer);
+    state.running = false; state.queue = []; state.index = 0; state.observations = [];
+    els.trace.innerHTML = "";
+    els.answer.textContent = "Run the agent to see the answer it builds from observations.";
+    els.scratch.style.display = "none";
+    setStatus("idle", "");
+    els.run.textContent = "Run agent";
+  }
+
+  function start() {
+    reset();
+    state.queue = makePlan(els.goal.value.trim());
+    state.running = true;
+    setStatus("running", "live");
+    els.run.textContent = "Stop";
+    addStep("thought", "Goal: “" + L.esc(els.goal.value.trim()) + "”. I will use " + state.queue.length + " tool call" + (state.queue.length === 1 ? "" : "s") + ".");
+    advance();
+  }
+
+  function advance() {
+    if (!state.running) return;
+    var more = executeNext();
+    if (!more) return;
+    state.timer = setTimeout(advance, L.reducedMotion ? 60 : 650);
+  }
+
+  els.run.addEventListener("click", function () {
+    if (state.running) { state.running = false; clearTimeout(state.timer); setStatus("stopped", ""); els.run.textContent = "Run agent"; }
+    else start();
+  });
+  els.step.addEventListener("click", function () {
+    if (!state.queue.length) {
+      reset();
+      state.queue = makePlan(els.goal.value.trim());
+      state.running = true;
+      setStatus("running", "live");
+      els.run.textContent = "Stop";
+      addStep("thought", "Goal: “" + L.esc(els.goal.value.trim()) + "”. Stepping manually.");
+    }
+    if (!executeNext()) { state.running = false; }
+  });
+  els.reset.addEventListener("click", reset);
+  L.$$("[data-goal]").forEach(function (b) {
+    b.addEventListener("click", function () { els.goal.value = b.getAttribute("data-goal"); reset(); });
+  });
+  els.goal.addEventListener("keydown", function (e) { if (e.key === "Enter") start(); });
+
+  addStep("thought", "Idle. Set a goal and press Run. The planner will decide which tools to call.");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<title>Quiz Arena — Prove what you know, learn what you missed</title>
+<meta name="description" content="30 explained questions across tokenization, attention, training, inference, RAG, agents, and safety. Beginner to advanced, with instant feedback.">
+<link rel="stylesheet" href="./assets/lab.css">
+<style>
+  .quiz-shell { display:grid; grid-template-columns: minmax(0,1fr) 300px; gap:18px; align-items:start; }
+  @media (max-width:900px){ .quiz-shell { grid-template-columns: 1fr; } .quiz-side { order:-1; } }
+  .progress { height:8px; border-radius:8px; background:rgba(255,255,255,.07); overflow:hidden; }
+  .progress > i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--brand),var(--cyan)); transition:width .3s ease; }
+  .q-meta { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .q-text { font-size:clamp(17px,2.1vw,22px); line-height:1.35; letter-spacing:-.02em; font-weight:640; margin:6px 0 16px; }
+  .options { display:grid; gap:9px; }
+  .option {
+    display:grid; grid-template-columns:26px 1fr auto; gap:11px; align-items:center;
+    text-align:left; padding:12px 14px; border-radius:12px; cursor:pointer;
+    border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--text);
+    font-size:14px; line-height:1.45; transition:border-color .15s, background .15s, transform .12s;
+  }
+  .option:hover:not([disabled]) { border-color:var(--line-strong); background:rgba(255,255,255,.06); transform:translateY(-1px); }
+  .option .key { width:24px; height:24px; border-radius:7px; display:grid; place-items:center; border:1px solid var(--line-strong); font:600 11px var(--mono); color:var(--muted); }
+  .option.correct { border-color:rgba(52,211,153,.6); background:rgba(52,211,153,.12); }
+  .option.correct .key { background:var(--green); color:#04140d; border-color:transparent; }
+  .option.wrong { border-color:rgba(251,113,133,.6); background:rgba(251,113,133,.10); }
+  .option.wrong .key { background:var(--red); color:#1a0408; border-color:transparent; }
+  .option[disabled] { cursor:default; }
+  .option .mark { font:700 12px var(--mono); color:var(--dim); }
+  .option.correct .mark { color:var(--green); }
+  .option.wrong .mark { color:var(--red); }
+  .explain { margin-top:14px; border-left:3px solid var(--cyan); background:rgba(34,211,238,.06); padding:12px 15px; border-radius:0 12px 12px 0; font-size:13.5px; line-height:1.65; color:#cfedf5; }
+  .explain b { color:#eafcff; }
+  .score-ring { position:relative; width:132px; height:132px; margin:0 auto 10px; }
+  .score-ring svg { transform:rotate(-90deg); }
+  .score-ring .val { position:absolute; inset:0; display:grid; place-items:center; font:700 30px/1 var(--sans); letter-spacing:-.04em; }
+  .score-ring .val small { display:block; text-align:center; font:600 9px var(--mono); letter-spacing:.14em; color:var(--dim); text-transform:uppercase; margin-top:3px; }
+  .review-item { display:grid; grid-template-columns:auto 1fr; gap:9px; padding:8px 0; border-bottom:1px solid var(--line); font-size:12px; }
+  .review-item:last-child { border-bottom:0; }
+  .review-item .dot { width:8px; height:8px; border-radius:50%; margin-top:5px; }
+  .review-item .dot.ok { background:var(--green); }
+  .review-item .dot.bad { background:var(--red); }
+  .review-item b { font-weight:600; display:block; line-height:1.4; }
+  .review-item span { color:var(--dim); font-size:10.5px; }
+  .level-tabs { display:flex; gap:4px; flex-wrap:wrap; }
+  .level-tabs button { border:1px solid var(--line); background:transparent; color:var(--muted); font:600 11.5px var(--sans); padding:6px 11px; border-radius:99px; cursor:pointer; }
+  .level-tabs button[aria-pressed="true"] { background:rgba(124,92,255,.22); border-color:rgba(124,92,255,.5); color:#fff; }
+  .empty { text-align:center; padding:30px 10px; color:var(--muted); }
+  .kbd-hint { display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--dim); margin-top:14px; }
+  .kbd-hint kbd { font:600 10px var(--mono); border:1px solid var(--line-strong); border-bottom-width:2px; border-radius:4px; padding:1px 5px; color:var(--muted); }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="lab-nav">
+  <div class="lab-nav__in">
+    <a class="brand" href="../preview.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2.2" fill="#fff"/><circle cx="5" cy="18" r="2.2" fill="#fff" opacity=".85"/><circle cx="19" cy="18" r="2.2" fill="#fff" opacity=".85"/><path d="M12 7.2 6.4 15.8M12 7.2l5.6 8.6M7.2 18h9.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span>Zero to Hero<small>Interactive lab</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Lab navigation">
+      <a class="nav-link hide-sm" href="./index.html">All labs</a>
+      <a class="nav-link hide-sm" href="./game.html">3D game</a>
+      <a class="nav-link" href="../preview.html">Showcase</a>
+      <a class="nav-link" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="lab-head">
+    <span class="eyebrow">Lab 09 · Assessment</span>
+    <h1>Prove it. Then fix the gaps.</h1>
+    <p class="lede">Thirty questions, every answer explained. Pick a level, answer with the keyboard or the mouse, and the arena builds a review list of exactly what to revisit. No account, no timer pressure, no tricks.</p>
+  </div>
+
+  <div class="quiz-shell">
+    <section class="panel" aria-labelledby="quiz-h">
+      <div class="panel-head">
+        <h2 id="quiz-h">Quiz arena</h2>
+        <span class="tiny dim" id="progress-label">0 / 0</span>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="progress-bar"></i></div>
+
+      <div class="q-meta" style="margin-top:14px">
+        <div class="level-tabs" id="levels" role="group" aria-label="Difficulty level">
+          <button type="button" data-level="Beginner" aria-pressed="true">Beginner</button>
+          <button type="button" data-level="Intermediate" aria-pressed="false">Intermediate</button>
+          <button type="button" data-level="Advanced" aria-pressed="false">Advanced</button>
+          <button type="button" data-level="All" aria-pressed="false">All 30</button>
+        </div>
+        <span class="chip" id="topic-chip">Tokenization</span>
+        <span class="chip" id="streak-chip" style="display:none">🔥 streak</span>
+      </div>
+
+      <div id="quiz-body">
+        <p class="q-text" id="q-text">Loading question…</p>
+        <div class="options" id="options" role="group" aria-labelledby="q-text"></div>
+        <div id="explain-wrap"></div>
+      </div>
+
+      <div class="btn-row" style="margin-top:18px">
+        <button class="btn btn--primary" type="button" id="next" disabled>Next question</button>
+        <button class="btn" type="button" id="skip">Skip</button>
+        <button class="btn btn--ghost" type="button" id="restart">Restart level</button>
+        <button class="btn btn--ghost btn--sm" type="button" id="copy-result" style="margin-left:auto">Copy result</button>
+      </div>
+      <div class="kbd-hint">
+        <span><kbd>1</kbd>–<kbd>4</kbd> answer</span>
+        <span><kbd>Enter</kbd> next</span>
+        <span><kbd>R</kbd> restart</span>
+      </div>
+    </section>
+
+    <aside class="quiz-side" aria-label="Score and review">
+      <div class="grid" style="gap:16px">
+        <section class="panel" aria-labelledby="score-h">
+          <div class="panel-head"><h2 id="score-h">Score</h2><span class="tiny dim" id="score-level">Beginner</span></div>
+          <div class="score-ring">
+            <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
+              <circle cx="66" cy="66" r="56" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="9"/>
+              <circle id="ring" cx="66" cy="66" r="56" fill="none" stroke="url(#rg)" stroke-width="9"
+                stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="351.86"/>
+              <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#22d3ee"/>
+              </linearGradient></defs>
+            </svg>
+            <div class="val"><span><span id="score-num">0</span><small id="score-caption">correct</small></span></div>
+          </div>
+          <div class="grid g3" style="gap:7px">
+            <div class="stat" style="padding:9px 10px"><span>Correct</span><strong id="stat-correct" style="font-size:17px">0</strong></div>
+            <div class="stat" style="padding:9px 10px"><span>Missed</span><strong id="stat-missed" style="font-size:17px">0</strong></div>
+            <div class="stat" style="padding:9px 10px"><span>Streak</span><strong id="stat-streak" style="font-size:17px">0</strong></div>
+          </div>
+          <p class="tiny dim" id="score-note" style="margin-top:10px">Answer the first question to begin.</p>
+        </section>
+
+        <section class="panel" aria-labelledby="review-h">
+          <div class="panel-head"><h2 id="review-h">Review list</h2><span class="tiny dim" id="review-count">0</span></div>
+          <div id="review"><p class="small dim">Missed questions land here with an explanation.</p></div>
+        </section>
+
+        <div class="reality">
+          <span aria-hidden="true">✓</span>
+          <div><b>What is real here:</b> grading, streak tracking, per-level progress, and the review list are computed live in your browser. Nothing is sent anywhere.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer class="lab-foot">
+  <div class="lab-foot__in">
+    <span>LLM From Zero to Hero · MIT License · <span data-year></span></span>
+    <span><a href="./index.html">All live labs</a> · <a href="../preview.html">Showcase</a> · <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero">Source</a></span>
+  </div>
+</footer>
+
+<script src="./assets/lab.js"></script>
+<script src="./assets/quiz-data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var L = window.Lab;
+  var ALL = window.QUIZ_QUESTIONS.slice();
+
+  // Deterministic per-level order, shuffled per session seed.
+  var state = {
+    level: "Beginner",
+    questions: [],
+    index: 0,
+    answered: false,
+    correct: 0,
+    missed: 0,
+    streak: 0,
+    bestStreak: 0,
+    review: [],
+    seed: 20260701
+  };
+
+  var els = {
+    levels: L.$("#levels"), body: L.$("#quiz-body"), qText: L.$("#q-text"),
+    options: L.$("#options"), explain: L.$("#explain-wrap"), next: L.$("#next"),
+    skip: L.$("#skip"), restart: L.$("#restart"), copy: L.$("#copy-result"),
+    bar: L.$("#progress-bar"), label: L.$("#progress-label"), topic: L.$("#topic-chip"),
+    streakChip: L.$("#streak-chip"), ring: L.$("#ring"), scoreNum: L.$("#score-num"),
+    caption: L.$("#score-caption"), correct: L.$("#stat-correct"), missedEl: L.$("#stat-missed"),
+    streakEl: L.$("#stat-streak"), note: L.$("#score-note"), review: L.$("#review"),
+    reviewCount: L.$("#review-count"), scoreLevel: L.$("#score-level")
+  };
+
+  function shuffle(arr, seed) {
+    var r = L.seeded(seed);
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(r() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function loadLevel(level) {
+    state.level = level;
+    var pool = level === "All" ? ALL : ALL.filter(function (q) { return q.level === level; });
+    state.questions = shuffle(pool, state.seed + level.length * 97);
+    state.index = 0;
+    state.answered = false;
+    state.correct = 0;
+    state.missed = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.review = [];
+    els.scoreLevel.textContent = level === "All" ? "All levels" : level;
+    L.$$("button", els.levels).forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-level") === level));
+    });
+    render();
+  }
+
+  function current() { return state.questions[state.index]; }
+
+  function renderScore() {
+    var total = state.questions.length;
+    var answered = state.correct + state.missed;
+    var pct = total ? answered / total : 0;
+    els.bar.style.width = (pct * 100) + "%";
+    els.label.textContent = answered + " / " + total + " answered";
+    var frac = total ? state.correct / total : 0;
+    els.ring.setAttribute("stroke-dashoffset", String(351.86 * (1 - frac)));
+    els.scoreNum.textContent = state.correct;
+    els.caption.textContent = "of " + total + " correct";
+    els.correct.textContent = state.correct;
+    els.missedEl.textContent = state.missed;
+    els.streakEl.textContent = state.streak;
+    els.streakChip.style.display = state.streak >= 2 ? "inline-flex" : "none";
+    els.streakChip.textContent = "🔥 " + state.streak + " streak";
+    els.reviewCount.textContent = state.review.length;
+    if (answered === total) {
+      var p = Math.round((state.correct / total) * 100);
+      els.note.innerHTML = "<b>" + p + "%</b> · " +
+        (p >= 90 ? "Mastery. Teach this material to someone else." :
+         p >= 70 ? "Solid. Review the misses and you are interview-ready." :
+         p >= 50 ? "Halfway. The review list tells you exactly what to fix." :
+         "Early. Re-run the labs, then come back. Repetition is the method.");
+    } else {
+      els.note.textContent = state.bestStreak > 1 ? "Best streak so far: " + state.bestStreak : "Answer to build your streak.";
+    }
+  }
+
+  function renderReview() {
+    if (!state.review.length) {
+      els.review.innerHTML = '<p class="small dim">Missed questions land here with an explanation.</p>';
+      return;
+    }
+    els.review.innerHTML = state.review.map(function (r) {
+      return '<div class="review-item"><span class="dot bad"></span><div><b>' + L.esc(r.q) + '</b>' +
+        '<span>' + L.esc(r.topic) + ' · ' + L.esc(r.why) + '</span></div></div>';
+    }).join("");
+  }
+
+  function render() {
+    var q = current();
+    if (!q) {
+      els.qText.textContent = "Level complete.";
+      els.options.innerHTML = "";
+      els.explain.innerHTML = '<div class="explain"><b>Done.</b> ' +
+        (state.review.length ? "Review the " + state.review.length + " missed concept" + (state.review.length === 1 ? "" : "s") + " on the right, then try another level." : "A perfect run. Try a harder level.") + '</div>';
+      els.next.disabled = true;
+      els.skip.disabled = true;
+      renderScore();
+      return;
+    }
+    els.skip.disabled = false;
+    state.answered = false;
+    els.qText.textContent = q.q;
+    els.topic.textContent = q.topic;
+    els.explain.innerHTML = "";
+    els.next.disabled = true;
+    els.next.textContent = state.index === state.questions.length - 1 ? "See results" : "Next question";
+    els.options.innerHTML = q.options.map(function (opt, i) {
+      return '<button class="option" type="button" data-i="' + i + '">' +
+        '<span class="key">' + (i + 1) + '</span><span>' + L.esc(opt) + '</span><span class="mark"></span></button>';
+    }).join("");
+    L.$$(".option", els.options).forEach(function (btn) {
+      btn.addEventListener("click", function () { answer(parseInt(btn.getAttribute("data-i"), 10)); });
+    });
+    renderScore();
+    renderReview();
+    setTimeout(function () { var first = L.$(".option", els.options); if (first) first.focus({ preventScroll: true }); }, 30);
+  }
+
+  function answer(choice) {
+    if (state.answered) return;
+    var q = current();
+    if (!q) return;
+    state.answered = true;
+    var correct = choice === q.answer;
+    L.$$(".option", els.options).forEach(function (btn, i) {
+      btn.disabled = true;
+      if (i === q.answer) {
+        btn.classList.add("correct");
+        L.$(".mark", btn).textContent = "correct";
+      } else if (i === choice) {
+        btn.classList.add("wrong");
+        L.$(".mark", btn).textContent = "your pick";
+      }
+    });
+    if (correct) {
+      state.correct++;
+      state.streak++;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+    } else {
+      state.missed++;
+      state.streak = 0;
+      state.review.push({ q: q.q, topic: q.topic, why: q.why });
+    }
+    els.explain.innerHTML = '<div class="explain"><b>' + (correct ? "Correct." : "Not quite.") + '</b> ' + L.esc(q.why) + '</div>';
+    els.next.disabled = false;
+    els.next.focus({ preventScroll: true });
+    renderScore();
+    renderReview();
+    L.announce((correct ? "Correct. " : "Incorrect. ") + q.why);
+  }
+
+  function next() {
+    if (!state.answered) return;
+    state.index++;
+    if (state.index >= state.questions.length) {
+      state.index = state.questions.length;
+    }
+    render();
+    var body = els.body;
+    if (body) body.scrollIntoView({ block: "nearest", behavior: L.reducedMotion ? "auto" : "smooth" });
+  }
+
+  els.levels.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-level]");
+    if (!b) return;
+    loadLevel(b.getAttribute("data-level"));
+    L.announce("Level: " + b.getAttribute("data-level"));
+  });
+  els.next.addEventListener("click", next);
+  els.skip.addEventListener("click", function () {
+    if (state.answered) { next(); return; }
+    state.missed++;
+    state.streak = 0;
+    state.answered = true;
+    var q = current();
+    if (q) state.review.push({ q: q.q, topic: q.topic, why: q.why });
+    renderScore(); renderReview();
+    L.$$(".option", els.options).forEach(function (btn, i) {
+      btn.disabled = true;
+      if (i === q.answer) btn.classList.add("correct");
+    });
+    els.explain.innerHTML = '<div class="explain"><b>Skipped.</b> ' + L.esc(q.why) + '</div>';
+    els.next.disabled = false;
+  });
+  els.restart.addEventListener("click", function () { loadLevel(state.level); });
+  els.copy.addEventListener("click", function () {
+    var total = state.questions.length;
+    var text = "LLM From Zero to Hero — Quiz Arena\n" +
+      (state.level === "All" ? "All levels" : state.level) + ": " +
+      state.correct + " / " + total + " correct (" + Math.round(state.correct / total * 100) + "%), best streak " + state.bestStreak + ".\n" +
+      "https://github.com/M0-AR/LLM-From-Zero-to-Hero";
+    L.copy(text, "Result copied — paste it anywhere");
+  });
+
+  document.addEventListener("keydown", function (e) {
+    var tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    if (e.key >= "1" && e.key <= "4") {
+      var idx = parseInt(e.key, 10) - 1;
+      var btn = L.$$(".option", els.options)[idx];
+      if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+    } else if (e.key === "Enter") {
+      if (!els.next.disabled) { e.preventDefault(); next(); }
+    } else if (e.key === "r" || e.key === "R") {
+      loadLevel(state.level);
+    }
+  });
+
+  loadLevel("Beginner");
+})();
+</script>
+</body>
+</html>

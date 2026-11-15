@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<title>Transformer X-Ray — Follow one vector through a block</title>
+<meta name="description" content="Step through a transformer block: embeddings, LayerNorm, attention, residuals, feed-forward, and next-token prediction, computed live in your browser.">
+<link rel="stylesheet" href="./assets/lab.css">
+<style>
+  .stream { display:grid; gap:5px; margin-top:8px; }
+  .stream-row { display:grid; grid-template-columns: 78px repeat(8, minmax(0,1fr)); gap:3px; align-items:center; }
+  .stream-row .name { font: 600 10.5px var(--mono); color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cell { height:20px; border-radius:4px; background:rgba(255,255,255,.04); position:relative; transition:background .15s; }
+  .stream-row.sel { outline:1px solid rgba(34,211,238,.55); outline-offset:2px; border-radius:5px; }
+  .stream-row.sel .name { color:var(--cyan); }
+  .stage-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .step-nav { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .step-dots { display:flex; gap:3px; flex-wrap:wrap; }
+  .step-dot { width:9px; height:9px; border-radius:50%; border:1px solid var(--line-strong); background:transparent; padding:0; cursor:pointer; }
+  .step-dot[aria-current="true"] { background:var(--cyan); border-color:var(--cyan); box-shadow:0 0 8px rgba(34,211,238,.6); }
+  .step-dot.done { background:rgba(124,92,255,.5); }
+  .attn-mini { display:grid; gap:6px; }
+  .attn-mini .row { display:grid; grid-template-columns: 80px 1fr 42px; gap:8px; align-items:center; font-size:11.5px; }
+  .attn-mini .track { height:6px; border-radius:6px; background:rgba(255,255,255,.06); overflow:hidden; }
+  .attn-mini .track i { display:block; height:100%; background:linear-gradient(90deg,var(--brand),var(--cyan)); }
+  .prob-row { display:grid; grid-template-columns: 66px 1fr 48px; gap:8px; align-items:center; font-size:12px; margin-bottom:7px; }
+  .prob-row .track { height:8px; border-radius:8px; background:rgba(255,255,255,.06); overflow:hidden; }
+  .prob-row .track i { display:block; height:100%; background:linear-gradient(90deg,var(--brand),var(--cyan)); }
+  .prob-row.top .track i { background:linear-gradient(90deg,var(--amber),var(--cyan)); }
+  .prob-row .mono { text-align:right; color:var(--muted); font-size:11px; }
+  .tok { border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text); border-radius:8px; padding:5px 8px; font:600 11.5px var(--mono); cursor:pointer; }
+  .tok[aria-pressed="true"] { background:rgba(34,211,238,.18); border-color:rgba(34,211,238,.6); }
+  .chart-box { position:relative; height:170px; }
+  #norm-chart { width:100%; height:100%; display:block; }
+  @media (max-width:560px){ .stream-row { grid-template-columns: 56px repeat(8, minmax(0,1fr)); } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="lab-nav">
+  <div class="lab-nav__in">
+    <a class="brand" href="../preview.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2.2" fill="#fff"/><circle cx="5" cy="18" r="2.2" fill="#fff" opacity=".85"/><circle cx="19" cy="18" r="2.2" fill="#fff" opacity=".85"/><path d="M12 7.2 6.4 15.8M12 7.2l5.6 8.6M7.2 18h9.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span>Zero to Hero<small>Interactive lab</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Lab navigation">
+      <a class="nav-link hide-sm" href="./index.html">All labs</a>
+      <a class="nav-link hide-sm" href="./game.html">3D game</a>
+      <a class="nav-link" href="../preview.html">Showcase</a>
+      <a class="nav-link" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="lab-head">
+    <span class="eyebrow">Lab 04 · Transformer block</span>
+    <h1>Follow one vector through a block.</h1>
+    <p class="lede">A transformer block has a rhythm: normalize, attend, add, normalize, think, add. Step through every stage with real 8-dimensional vectors and see how the residual stream changes on its way to a next-token prediction.</p>
+  </div>
+
+  <div class="split" style="grid-template-columns: minmax(0,1.25fr) minmax(0,.75fr)">
+    <section class="panel" aria-labelledby="stream-h">
+      <div class="panel-head">
+        <h2 id="stream-h">Residual stream</h2>
+        <span class="chip chip--live" id="stage-chip">Step 1 / 15</span>
+      </div>
+
+      <div class="field" style="margin-bottom:8px">
+        <label for="sentence">Prompt</label>
+        <input id="sentence" type="text" value="The cat sat on the" autocomplete="off">
+      </div>
+      <div class="btn-row" style="margin-bottom:10px">
+        <button class="btn btn--sm" type="button" data-sentence="The cat sat on the">Continue a scene</button>
+        <button class="btn btn--sm" type="button" data-sentence="Attention is all you">Classic paper</button>
+        <button class="btn btn--sm" type="button" data-sentence="Roses are red, violets are">Poetry</button>
+      </div>
+
+      <div class="tok-row" id="tokens" role="group" aria-label="Select a token to follow" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
+
+      <div class="stage-head">
+        <div class="step-nav">
+          <button class="btn btn--sm" type="button" id="prev" aria-label="Previous step">←</button>
+          <button class="btn btn--sm btn--primary" type="button" id="play">Play</button>
+          <button class="btn btn--sm" type="button" id="next" aria-label="Next step">→</button>
+        </div>
+        <div class="step-dots" id="dots" aria-label="Jump to step"></div>
+      </div>
+
+      <div id="stage-title" class="stage-name" style="margin:14px 0 4px">Token + position embedding</div>
+      <div id="stream" class="stream" aria-label="Vector values per token. Columns are the 8 dimensions."></div>
+      <div class="tiny dim" style="display:flex;justify-content:space-between;margin-top:6px"><span>← token</span><span>8 dimensions →</span></div>
+
+      <div class="grid g3" style="margin-top:14px">
+        <div class="field"><label for="layer">Jump to</label>
+          <div class="seg" id="layer">
+            <button type="button" data-step="2" aria-pressed="false">Layer 1</button>
+            <button type="button" data-step="8" aria-pressed="false">Layer 2</button>
+            <button type="button" data-step="14" aria-pressed="false">Output</button>
+          </div>
+        </div>
+        <div class="stat"><span>Vector norm</span><strong id="norm" style="font-size:18px">—</strong></div>
+        <div class="stat"><span>Change vs prev.</span><strong id="delta" style="font-size:18px">—</strong></div>
+      </div>
+    </section>
+
+    <div class="grid" style="gap:16px">
+      <section class="panel" aria-labelledby="why-h">
+        <div class="panel-head"><h2 id="why-h">What happens here</h2></div>
+        <p class="small" id="stage-desc" aria-live="polite">Loading…</p>
+        <div class="callout mono" id="stage-formula" style="font-size:12px;margin-top:10px">x = tok_emb[id] + pos_emb[pos]</div>
+      </section>
+
+      <section class="panel" aria-labelledby="attn-h">
+        <div class="panel-head"><h2 id="attn-h">Attention on this token</h2><span class="tiny dim" id="attn-layer">layer 1</span></div>
+        <div id="attn-mini" class="attn-mini"></div>
+        <p class="tiny dim" style="margin-top:8px">Weights from the most recent attention stage. Rows sum to 1.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="next-h">
+        <div class="panel-head"><h2 id="next-h">Next-token prediction</h2></div>
+        <div id="probs"></div>
+        <p class="tiny dim" style="margin-top:8px" id="prob-note">Reach the final step to see the softmax over candidate tokens.</p>
+      </section>
+
+      <div class="reality">
+        <span aria-hidden="true">✓</span>
+        <div><b>What is real here:</b> LayerNorm, attention, residual adds, GELU, and softmax are computed live. Dimensions and weights are deliberately small and fixed; a real model stacks dozens of blocks with thousands of dimensions.</div>
+      </div>
+    </div>
+  </div>
+
+  <section class="panel" style="margin-top:18px" aria-labelledby="chart-h">
+    <div class="panel-head"><h2 id="chart-h">How the selected vector changes</h2><span class="chip">L2 norm by stage</span></div>
+    <div class="chart-box"><canvas id="norm-chart" aria-label="Line chart of vector norm across transformer stages" role="img"></canvas></div>
+    <p class="tiny dim" style="margin-top:6px">Residual connections keep the stream alive; LayerNorm repeatedly re-centres it. The final vector is what the model uses to score the next token.</p>
+  </section>
+</main>
+
+<footer class="lab-foot">
+  <div class="lab-foot__in">
+    <span>LLM From Zero to Hero · MIT License · <span data-year></span></span>
+    <span><a href="./index.html">All live labs</a> · <a href="../preview.html">Showcase</a> · <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero">Source</a></span>
+  </div>
+</footer>
+
+<script src="./assets/lab.js"></script>
+<script>
+(function () {
+  "use strict";
+  var L = window.Lab;
+  var D = 8;
+
+  var els = {
+    sentence: L.$("#sentence"), tokens: L.$("#tokens"), stream: L.$("#stream"),
+    title: L.$("#stage-title"), chip: L.$("#stage-chip"), desc: L.$("#stage-desc"),
+    formula: L.$("#stage-formula"), norm: L.$("#norm"), delta: L.$("#delta"),
+    dots: L.$("#dots"), prev: L.$("#prev"), next: L.$("#next"), play: L.$("#play"), layer: L.$("#layer"),
+    attnMini: L.$("#attn-mini"), attnLayer: L.$("#attn-layer"), probs: L.$("#probs"),
+    probNote: L.$("#prob-note"), chart: L.$("#norm-chart")
+  };
+
+  var state = { tokens: [], selected: 0, step: 0, stages: [], playing: false, timer: null, hover: null };
+
+  function hashString(s) {
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function randVec(seed, len, scale) {
+    var r = L.seeded(seed);
+    return Array.from({ length: len }, function () { return (r() * 2 - 1) * (scale || 1); });
+  }
+  function makeMatrix(seed, rows, cols, scale) {
+    var r = L.seeded(seed);
+    return Array.from({ length: rows }, function () {
+      return Array.from({ length: cols }, function () { return (r() * 2 - 1) * scale; });
+    });
+  }
+  function matVec(m, v) { return m.map(function (row) { return L.dot(row, v); }); }
+
+  var W = {
+    q1: makeMatrix(11, D, D, .42), k1: makeMatrix(22, D, D, .42), v1: makeMatrix(33, D, D, .42),
+    q2: makeMatrix(44, D, D, .42), k2: makeMatrix(55, D, D, .42), v2: makeMatrix(66, D, D, .42),
+    w1: makeMatrix(77, D, 16, .38), w2: makeMatrix(88, 16, D, .38)
+  };
+  var VOCAB = ["warm", "cold", "soft", "loud", "dark"];
+  var OUT_EMB = VOCAB.map(function (w, i) { return randVec(hashString(w) + i, D, 1); });
+
+  function layerNorm(x) {
+    var mean = L.sum(x) / x.length;
+    var varr = L.sum(x.map(function (v) { return (v - mean) * (v - mean); })) / x.length;
+    return x.map(function (v) { return (v - mean) / Math.sqrt(varr + 1e-5); });
+  }
+  function gelu(x) { return 0.5 * x * (1 + Math.tanh(Math.sqrt(2 / Math.PI) * (x + 0.044715 * x * x * x))); }
+
+  function attention(X, w) {
+    var Q = X.map(function (x) { return matVec(w.q, x); });
+    var K = X.map(function (x) { return matVec(w.k, x); });
+    var V = X.map(function (x) { return matVec(w.v, x); });
+    var weights = Q.map(function (q) {
+      var scores = K.map(function (k) { return L.dot(q, k) / Math.sqrt(D); });
+      return L.softmax(scores);
+    });
+    var out = weights.map(function (row) {
+      return Array.from({ length: D }, function (_, d) {
+        return row.reduce(function (s, p, j) { return s + p * V[j][d]; }, 0);
+      });
+    });
+    return { out: out, weights: weights };
+  }
+
+  function buildStages(tokens) {
+    var X = tokens.map(function (t, i) {
+      var e = randVec(hashString(t), D, 1);
+      return e.map(function (x, d) { return x + 0.25 * Math.sin((i + 1) * (d + 1) * .8); });
+    });
+    var stages = [];
+    function push(name, desc, formula, vectors, weights, layer) {
+      stages.push({ name: name, desc: desc, formula: formula, vectors: vectors, weights: weights, layer: layer });
+    }
+    push("Token + position embedding", "Each token becomes a vector. A position signal is mixed in so the model can tell order.",
+      "x = tok_emb[id] + pos_emb[pos]", X, null, 0);
+
+    for (var layer = 1; layer <= 2; layer++) {
+      var w = layer === 1 ? { q: W.q1, k: W.k1, v: W.v1 } : { q: W.q2, k: W.k2, v: W.v2 };
+      var ln1 = X.map(layerNorm);
+      push("LayerNorm " + layer, "Re-centre and rescale each vector to mean 0 and variance 1, then apply learned scale and shift.",
+        "(x − μ) / √(σ² + ε) · γ + β", ln1, null, layer);
+      var att = attention(ln1, w);
+      push("Multi-head attention " + layer, "Each token queries every other token, then mixes their values by relevance.",
+        "softmax(QKᵀ / √d) V", att.out, att.weights, layer);
+      X = X.map(function (x, i) { return x.map(function (v, d) { return v + att.out[i][d]; }); });
+      push("Residual add " + layer, "The attention result is added to the stream. Gradients get a direct path backwards.",
+        "x = x + attn(ln(x))", X, att.weights, layer);
+      var ln2 = X.map(layerNorm);
+      push("LayerNorm " + layer + "b", "A second normalization prepares the vector for the feed-forward network.",
+        "(x − μ) / √(σ² + ε) · γ + β", ln2, null, layer);
+      var ffn = ln2.map(function (x) { return matVec(W.w2, matVec(W.w1, x).map(gelu)); });
+      push("Feed-forward " + layer, "A small MLP expands 8 → 16 → 8. Much of the model's factual processing lives here.",
+        "W₂ · GELU(W₁x)", ffn, null, layer);
+      X = X.map(function (x, i) { return x.map(function (v, d) { return v + ffn[i][d]; }); });
+      push("Residual add " + layer + "b", "The block output is added back to the stream. Ready for the next layer.",
+        "x = x + ffn(ln(x))", X, att.weights, layer);
+    }
+
+    var final = X.map(layerNorm);
+    push("Final LayerNorm", "Normalize one last time before comparing the vector with the output vocabulary.",
+      "h = LN(x)", final, null, 2);
+
+    var logits = OUT_EMB.map(function (e) { return L.dot(final[final.length - 1], e); });
+    var probs = L.softmax(logits);
+    stages.push({
+      name: "Next-token prediction", desc: "The last token's vector is compared with candidate output embeddings. Softmax turns the scores into probabilities.",
+      formula: "softmax(h · Eᵀ)", vectors: final, weights: null, layer: 2, probs: probs, logits: logits
+    });
+    return stages;
+  }
+
+  function currentVectors() { return state.stages[state.step].vectors; }
+
+  function drawStream() {
+    var st = state.stages[state.step];
+    var vecs = st.vectors;
+    var maxAbs = 1;
+    vecs.forEach(function (v) { v.forEach(function (x) { maxAbs = Math.max(maxAbs, Math.abs(x)); }); });
+    var html = vecs.map(function (v, i) {
+      return '<div class="stream-row' + (i === state.selected ? " sel" : "") + '"><span class="name">' + L.esc(state.tokens[i]) + '</span>' +
+        v.map(function (x) {
+          var a = Math.min(1, Math.abs(x) / maxAbs);
+          var color = x >= 0 ? "rgba(34,211,238," + (0.10 + a * .82) + ")" : "rgba(244,114,182," + (0.10 + a * .82) + ")";
+          return '<span class="cell" style="background:' + color + '" title="' + x.toFixed(3) + '"></span>';
+        }).join("") + "</div>";
+    }).join("");
+    els.stream.innerHTML = html;
+    els.title.textContent = st.name;
+    els.chip.textContent = "Step " + (state.step + 1) + " / " + state.stages.length;
+    els.desc.textContent = st.desc;
+    els.formula.textContent = st.formula;
+
+    var vec = vecs[state.selected];
+    els.norm.textContent = L.norm(vec).toFixed(2);
+    if (state.step > 0) {
+      var prev = state.stages[state.step - 1].vectors[state.selected];
+      els.delta.textContent = L.norm(vec.map(function (x, i) { return x - prev[i]; })).toFixed(2);
+    } else {
+      els.delta.textContent = "—";
+    }
+
+    var attn = null;
+    for (var k = state.step; k >= 0; k--) { if (state.stages[k].weights) { attn = state.stages[k]; break; } }
+    if (attn) {
+      els.attnLayer.textContent = "layer " + attn.layer;
+      var row = attn.weights[state.selected];
+      var ranked = row.map(function (p, j) { return { t: state.tokens[j], p: p }; })
+        .sort(function (a, b) { return b.p - a.p; }).slice(0, 5);
+      els.attnMini.innerHTML = ranked.map(function (x) {
+        return '<div class="row"><span>' + L.esc(x.t) + '</span><span class="track"><i style="width:' +
+          (x.p * 100).toFixed(1) + '%"></i></span><span class="mono">' + x.p.toFixed(3) + '</span></div>';
+      }).join("");
+    } else {
+      els.attnLayer.textContent = "—";
+      els.attnMini.innerHTML = '<p class="small muted">Attention appears after the first LayerNorm.</p>';
+    }
+
+    if (st.probs) {
+      var top = st.probs.indexOf(Math.max.apply(null, st.probs));
+      els.probs.innerHTML = VOCAB.map(function (w, i) {
+        return '<div class="prob-row' + (i === top ? " top" : "") + '"><span>' + w + '</span><span class="track"><i style="width:' +
+          (st.probs[i] * 100).toFixed(1) + '%"></i></span><span class="mono">' + (st.probs[i] * 100).toFixed(1) + '%</span></div>';
+      }).join("");
+      els.probNote.textContent = "Top candidate: “" + VOCAB[top] + "”. Probabilities sum to 1. This tiny model scores five hand-picked candidates, not a 50k-token vocabulary.";
+      L.announce("Prediction complete. Top token: " + VOCAB[top] + ".");
+    } else {
+      els.probs.innerHTML = '<p class="small muted">The prediction appears at the final step.</p>';
+      els.probNote.textContent = "Reach the final step to see the softmax over candidate tokens.";
+    }
+
+    L.$$(".step-dot", els.dots).forEach(function (d, i) {
+      d.setAttribute("aria-current", String(i === state.step));
+      d.classList.toggle("done", i < state.step);
+    });
+    els.prev.disabled = state.step === 0;
+    els.next.disabled = state.step === state.stages.length - 1;
+    drawChart();
+  }
+
+  function drawTokens() {
+    els.tokens.innerHTML = state.tokens.map(function (t, i) {
+      return '<button class="tok" type="button" data-i="' + i + '" aria-pressed="' + (i === state.selected) + '">' + L.esc(t) + '</button>';
+    }).join("");
+    L.$$(".tok", els.tokens).forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.selected = parseInt(b.getAttribute("data-i"), 10);
+        drawTokens(); drawStream();
+      });
+    });
+  }
+
+  function drawChart() {
+    var c = L.setupCanvas(els.chart);
+    var ctx = c.ctx, Wd = c.w, H = c.h;
+    ctx.clearRect(0, 0, Wd, H);
+    var left = 30, top = 14, right = 10, bottom = 24;
+    var n = state.stages.length;
+    var vals = state.stages.map(function (s) { return L.norm(s.vectors[state.selected]); });
+    var maxV = Math.max.apply(null, vals) * 1.1 || 1;
+    var x = function (i) { return left + (i / (n - 1)) * (Wd - left - right); };
+    var y = function (v) { return H - bottom - (v / maxV) * (H - top - bottom); };
+
+    ctx.strokeStyle = "rgba(255,255,255,.08)";
+    ctx.fillStyle = "#7d87a0";
+    ctx.font = "9px ui-monospace, monospace";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (var g = 0; g <= 3; g++) {
+      var gv = maxV * g / 3;
+      ctx.beginPath(); ctx.moveTo(left, y(gv)); ctx.lineTo(Wd - right, y(gv)); ctx.stroke();
+      ctx.fillText(gv.toFixed(1), left - 5, y(gv));
+    }
+
+    var grad = ctx.createLinearGradient(left, 0, Wd, 0);
+    grad.addColorStop(0, "#7c5cff"); grad.addColorStop(1, "#22d3ee");
+    ctx.strokeStyle = grad; ctx.lineWidth = 2;
+    ctx.beginPath();
+    vals.forEach(function (v, i) { i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)); });
+    ctx.stroke();
+
+    vals.forEach(function (v, i) {
+      ctx.beginPath();
+      ctx.arc(x(i), y(v), i === state.step ? 4 : 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = i === state.step ? "#22d3ee" : "#9aa4bd";
+      ctx.fill();
+    });
+
+    ctx.fillStyle = state.step === 0 ? "#22d3ee" : "#7d87a0";
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("embed", left, H - bottom + 7);
+    ctx.fillText("layer 1", x(n * .34), H - bottom + 7);
+    ctx.fillText("layer 2", x(n * .67), H - bottom + 7);
+    ctx.fillText("predict", Wd - right, H - bottom + 7);
+  }
+
+  function renderAll() {
+    drawTokens(); drawStream();
+  }
+
+  function build() {
+    var tokens = (els.sentence.value.toLowerCase().match(/[a-z']+|[0-9]+|[.,!?;:]/g) || []).slice(0, 12);
+    if (!tokens.length) tokens = ["hello"];
+    state.tokens = tokens;
+    state.selected = tokens.length - 1;
+    state.step = 0;
+    state.stages = buildStages(tokens);
+    els.dots.innerHTML = state.stages.map(function (s, i) {
+      return '<button class="step-dot" type="button" data-step="' + i + '" aria-label="Step ' + (i + 1) + ': ' + L.esc(s.name) + '"></button>';
+    }).join("");
+    L.$$(".step-dot", els.dots).forEach(function (d) {
+      d.addEventListener("click", function () { stop(); state.step = parseInt(d.getAttribute("data-step"), 10); renderAll(); });
+    });
+    renderAll();
+  }
+
+  function stop() {
+    state.playing = false;
+    clearInterval(state.timer);
+    els.play.textContent = "Play";
+  }
+  function play() {
+    if (state.playing) { stop(); return; }
+    if (state.step >= state.stages.length - 1) state.step = 0;
+    state.playing = true;
+    els.play.textContent = "Pause";
+    renderAll();
+    state.timer = setInterval(function () {
+      if (state.step >= state.stages.length - 1) { stop(); return; }
+      state.step++; renderAll();
+    }, L.reducedMotion ? 2200 : 1100);
+  }
+
+  els.prev.addEventListener("click", function () { stop(); if (state.step > 0) { state.step--; renderAll(); } });
+  els.next.addEventListener("click", function () { stop(); if (state.step < state.stages.length - 1) { state.step++; renderAll(); } });
+  els.play.addEventListener("click", play);
+  els.sentence.addEventListener("change", function () { stop(); build(); });
+  L.$$("[data-sentence]").forEach(function (b) {
+    b.addEventListener("click", function () { els.sentence.value = b.getAttribute("data-sentence"); stop(); build(); });
+  });
+  els.layer.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-step]");
+    if (!b) return;
+    stop();
+    state.step = Math.min(parseInt(b.getAttribute("data-step"), 10), state.stages.length - 1);
+    renderAll();
+  });
+  window.addEventListener("resize", L.debounce(drawChart, 150));
+
+  build();
+})();
+</script>
+</body>
+</html>

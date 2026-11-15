@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM From Zero to Hero — learn transformers by touching them</title>
+<meta name="description" content="A hands-on curriculum that takes you from tokenization to agents: 21 notebooks, 10 live interactive labs, a 3D build game, and 30 explained quiz questions. No backend, no tracking, MIT licensed.">
+<link rel="canonical" href="https://m0-ar.github.io/LLM-From-Zero-to-Hero/preview.html">
+<meta name="theme-color" content="#06070d">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LLM From Zero to Hero">
+<meta property="og:title" content="LLM From Zero to Hero — learn transformers by touching them">
+<meta property="og:description" content="21 notebooks, 10 live labs, a 3D build game, and 30 explained questions. Tokenization to agents, all running in your browser.">
+<meta property="og:url" content="https://m0-ar.github.io/LLM-From-Zero-to-Hero/preview.html">
+<meta property="og:image" content="https://m0-ar.github.io/LLM-From-Zero-to-Hero/assets/img/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LLM From Zero to Hero">
+<meta name="twitter:description" content="Tokenization to agents, taught with 10 live labs you can touch. 21 notebooks, 3D build game, 30 explained questions, MIT.">
+<meta name="twitter:image" content="https://m0-ar.github.io/LLM-From-Zero-to-Hero/assets/img/social-preview.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c5cff'/%3E%3Ccircle cx='32' cy='16' r='6' fill='white'/%3E%3Ccircle cx='16' cy='46' r='6' fill='white' opacity='.85'/%3E%3Ccircle cx='48' cy='46' r='6' fill='white' opacity='.85'/%3E%3Cpath d='M32 22 19 42M32 22l13 20M22 46h20' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./assets/css/hub.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "LLM From Zero to Hero",
+  "description": "A hands-on curriculum from tokenization to agents, with 21 notebooks and 10 live interactive labs.",
+  "url": "https://m0-ar.github.io/LLM-From-Zero-to-Hero/preview.html",
+  "learningResourceType": "Curriculum",
+  "educationalLevel": "Beginner to advanced",
+  "isAccessibleForFree": true,
+  "license": "https://opensource.org/licenses/MIT",
+  "teaches": ["Tokenization", "Embeddings", "Attention", "Transformers", "Decoding", "Training", "Retrieval-augmented generation", "Agents"],
+  "author": { "@type": "Person", "name": "Mohamad Al-Ashmar", "url": "https://github.com/M0-AR" }
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <div class="nav__in">
+    <a class="brand" href="./preview.html" aria-label="LLM From Zero to Hero home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2.2" fill="#fff"/><circle cx="5" cy="18" r="2.2" fill="#fff" opacity=".85"/><circle cx="19" cy="18" r="2.2" fill="#fff" opacity=".85"/><path d="M12 7.2 6.4 15.8M12 7.2l5.6 8.6M7.2 18h9.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span>Zero to Hero<small>LLM curriculum</small></span>
+    </a>
+    <nav class="nav__links" aria-label="Primary">
+      <a href="#demo">Live demo</a>
+      <a href="#curriculum">Curriculum</a>
+      <a href="#quiz">Quiz</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero" target="_blank" rel="noopener">GitHub ↗</a>
+      <a class="nav__cta" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero#-beginner-guide--read-this-and-you-are-a-professional" target="_blank" rel="noopener">Start learning</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <canvas class="hero__canvas" id="hero-canvas" aria-hidden="true"></canvas>
+    <div class="hero__in">
+      <div class="hero__copy">
+        <span class="pill"><span class="pill__dot"></span>Live in your browser · no backend</span>
+        <h1>Learn the machine<br><span class="grad">by touching it.</span></h1>
+        <p class="hero__lede">A curriculum that goes from a raw sentence to a working agent. <strong>21 notebooks</strong>, <strong>10 live labs</strong>, a <strong>3D build game</strong>, and <strong>30 explained questions</strong> — every concept computed in front of you, not drawn in a slide.</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="#demo">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+            Launch the live demo
+          </a>
+          <a class="btn btn--ghost" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85V21c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+            View the source
+          </a>
+          <button class="btn btn--ghost" type="button" id="copy-link">Copy link</button>
+        </div>
+        <div class="hero__meta">
+          <span><b>21</b> notebooks</span><span class="sep">·</span>
+          <span><b>10</b> live labs</span><span class="sep">·</span>
+          <span><b>5</b> parts</span><span class="sep">·</span>
+          <span><b>MIT</b> license</span><span class="sep">·</span>
+          <span>No tracking</span>
+        </div>
+      </div>
+
+      <aside class="hero__card" aria-label="At a glance">
+        <span class="live">LIVE STATUS</span>
+        <div class="row"><span>Modules</span><span>00 → 04</span></div>
+        <div class="row"><span>Notebooks</span><span>21</span></div>
+        <div class="row"><span>Interactive labs</span><span>10</span></div>
+        <div class="row"><span>Quiz bank</span><span>30 explained</span></div>
+        <div class="row"><span>Backend required</span><span>none</span></div>
+        <div class="row"><span>Text leaves the page</span><span>never</span></div>
+        <div class="row"><span>Cost to run</span><span>$0</span></div>
+      </aside>
+
+      <div class="stats" role="list" aria-label="Project numbers">
+        <div role="listitem"><b data-count="21">21</b><span>working notebooks</span></div>
+        <div role="listitem"><b data-count="10">10</b><span>live interactive labs</span></div>
+        <div role="listitem"><b data-count="30">30</b><span>explained questions</span></div>
+        <div role="listitem"><b data-count="5">5</b><span>parts, zero to shipping</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="demo">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="eyebrow">Live product demo</span>
+        <h2>Not screenshots. The actual pages.</h2>
+        <p>Pick a tab. The real lab loads inside this frame and runs immediately — train a tokenizer, move attention weights, sample text, wire a 3D transformer. Every feature works here; open any page full screen when you want room.</p>
+      </div>
+
+      <div class="demo-shell">
+        <div class="demo-head">
+          <div class="demo-head__top">
+            <h3><span class="dot" aria-hidden="true"></span>Interactive lab console</h3>
+            <div class="demo-head__actions">
+              <button class="btn btn--primary btn--sm" type="button" id="demo-launch">Launch demo</button>
+              <button class="btn btn--ghost btn--sm" type="button" id="demo-reload">Reload</button>
+              <a class="btn btn--ghost btn--sm" id="demo-full" href="./demo/tokenizer.html" target="_blank" rel="noopener">Open full screen ↗</a>
+            </div>
+          </div>
+          <div class="tabs" id="demo-tabs" role="tablist" aria-label="Live labs"></div>
+        </div>
+        <div id="demo-panels"></div>
+        <noscript>
+          <p style="padding:0 20px 18px;color:#99a3ba;font-size:13px">JavaScript is off, so embedded labs cannot load. <a href="./demo/index.html" style="color:#22d3ee">Browse the lab gallery</a> instead.</p>
+        </noscript>
+        <div class="demo-caption">
+          <p><b>One iframe at a time, loaded only when active.</b> No mockups, no videos, no pre-rendered screenshots.</p>
+          <a href="./demo/index.html">Browse all pages →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="value">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="eyebrow">Why it exists</span>
+        <h2>Built for people who have to explain it, build it, or fund it.</h2>
+        <p>Most LLM material is either a slide deck or a 400-line script. This is the middle layer: small enough to hold in your head, faithful enough to debug against.</p>
+      </div>
+      <div class="grid grid--3">
+        <article class="card reveal">
+          <div class="ico" aria-hidden="true">◎</div>
+          <h3>For learners and career switchers</h3>
+          <p>Start at the tokenizer. Finish with a deployed model and an agent. Every lab is a checkpoint you can explain out loud, which is exactly what interviews test.</p>
+        </article>
+        <article class="card card--cyan reveal">
+          <div class="ico" aria-hidden="true">⚙</div>
+          <h3>For engineers</h3>
+          <p>Original NumPy and PyTorch implementations, a FastAPI deployment template, quantization and evaluation notebooks, and labs whose math you can inspect in the page source.</p>
+        </article>
+        <article class="card card--lime reveal">
+          <div class="ico" aria-hidden="true">◈</div>
+          <h3>For founders and product leads</h3>
+          <p>Use the live labs in a board deck or a customer workshop. They answer “what is attention?” and “why does RAG hallucinate less?” without hand-waving.</p>
+        </article>
+        <article class="card card--pink reveal">
+          <div class="ico" aria-hidden="true">⌘</div>
+          <h3>For researchers and reviewers</h3>
+          <p>The simplifications are disclosed per lab: fixed weights, toy matrices, browser-scale text. The operations — softmax, layer norm, gradients, BM25 — are the real ones.</p>
+        </article>
+        <article class="card reveal">
+          <div class="ico" aria-hidden="true">◐</div>
+          <h3>For teachers</h3>
+          <p>Nothing to install for the labs. Project a tab, ask the room to predict the next token, then change the temperature and let the result start the argument.</p>
+        </article>
+        <article class="card card--cyan reveal">
+          <div class="ico" aria-hidden="true">▣</div>
+          <h3>For teams</h3>
+          <p>Fork it, add your own corpus to the RAG workbench, or point the agent loop at internal tools. MIT licensed, static files, no vendor account.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="curriculum">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="eyebrow">Inside the curriculum</span>
+        <h2>Five parts. One continuous pipeline.</h2>
+        <p>Each part builds the next object: math becomes tensors, tensors become tokens, tokens become context, context becomes a prediction, a prediction becomes a product.</p>
+      </div>
+      <div class="parts">
+        <a class="part reveal" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/tree/main/00-foundations" target="_blank" rel="noopener">
+          <span class="part__num">PART 00</span>
+          <span class="part__body"><b>Foundations</b><span>Math essentials, Python for ML, and graded exercises with solutions.</span></span>
+          <span class="part__count">4 notebooks</span>
+        </a>
+        <a class="part reveal" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/tree/main/01-llm-basics" target="_blank" rel="noopener">
+          <span class="part__num">PART 01</span>
+          <span class="part__body"><b>LLM basics</b><span>Tokenization, embeddings, attention, transformer, decoding, architectures.</span></span>
+          <span class="part__count">6 notebooks</span>
+        </a>
+        <a class="part reveal" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/tree/main/02-training" target="_blank" rel="noopener">
+          <span class="part__num">PART 02</span>
+          <span class="part__body"><b>Training</b><span>Dataset preparation, fine-tuning, alignment, evaluation, quantization.</span></span>
+          <span class="part__count">5 notebooks</span>
+        </a>
+        <a class="part reveal" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/tree/main/03-production" target="_blank" rel="noopener">
+          <span class="part__num">PART 03</span>
+          <span class="part__body"><b>Production</b><span>Prompt engineering, RAG, vector databases, agents, inference optimization.</span></span>
+          <span class="part__count">5 notebooks</span>
+        </a>
+        <a class="part reveal" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/tree/main/04-portfolio" target="_blank" rel="noopener">
+          <span class="part__num">PART 04</span>
+          <span class="part__body"><b>Portfolio</b><span>End-to-end projects, deployment template, and interview preparation.</span></span>
+          <span class="part__count">Projects</span>
+        </a>
+        <a class="part reveal" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/tree/main/extras" target="_blank" rel="noopener">
+          <span class="part__num">EXTRAS</span>
+          <span class="part__body"><b>LLMOps evaluation</b><span>Evaluation harnesses, tracing, and operational checklists.</span></span>
+          <span class="part__count">1 notebook</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="quiz">
+    <div class="wrap">
+      <div class="grid grid--2" style="align-items:start;gap:26px">
+        <div>
+          <span class="eyebrow">Test the mental model</span>
+          <h2 style="font-size:clamp(26px,3.4vw,38px)">Five questions. Every answer explained.</h2>
+          <p style="color:var(--muted);font-size:14.5px;max-width:48ch">A sampler from the full <b style="color:var(--text)">30-question bank</b>. Choose a level, answer, and read why. Wrong answers are useful here — the explanation is the lesson.</p>
+          <p style="font-size:12.5px;color:var(--dim)">Full arena: <a href="./demo/quiz.html" style="color:var(--cyan)">30 questions with a review list →</a></p>
+          <div class="grid grid--2" style="margin-top:18px;gap:10px">
+            <div class="card" style="padding:14px"><h3 style="font-size:13px;margin-bottom:4px">Beginner</h3><p style="font-size:11.5px">Definitions, tokenization, softmax intuition.</p></div>
+            <div class="card" style="padding:14px"><h3 style="font-size:13px;margin-bottom:4px">Advanced</h3><p style="font-size:11.5px">RoPE, KV cache, quantization trade-offs.</p></div>
+          </div>
+        </div>
+        <div class="quiz" id="quiz">
+          <div class="quiz__top">
+            <div class="quiz__levels" id="quiz-levels" role="group" aria-label="Question level">
+              <button class="chip" type="button" data-level="All" aria-pressed="true">All</button>
+              <button class="chip" type="button" data-level="Beginner" aria-pressed="false">Beginner</button>
+              <button class="chip" type="button" data-level="Intermediate" aria-pressed="false">Intermediate</button>
+              <button class="chip" type="button" data-level="Advanced" aria-pressed="false">Advanced</button>
+            </div>
+            <span style="font:10px var(--mono);color:var(--dim);letter-spacing:.12em">SAMPLER · <span id="quiz-total">30</span> TOTAL</span>
+          </div>
+          <div class="quiz__body">
+            <div style="height:4px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden;margin-bottom:18px"><div id="quiz-progress" style="height:100%;width:0;background:linear-gradient(90deg,#7c5cff,#22d3ee);transition:width .25s ease"></div></div>
+            <p class="quiz__q" id="quiz-q" aria-live="polite">Loading a question…</p>
+            <div class="quiz__opts" id="quiz-opts"></div>
+            <div class="quiz__why" id="quiz-why" hidden></div>
+            <div class="quiz__foot">
+              <span class="quiz__score" id="quiz-score">Question <b>1</b> of <b>5</b></span>
+              <button class="btn btn--primary btn--sm" type="button" id="quiz-next" disabled>Next question</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="honesty">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="eyebrow">Honest by design</span>
+        <h2>What is real, and what is deliberately small.</h2>
+        <p>Every lab states its own boundary. Small matrices and fixed weights keep the page instant; the operations are not faked. This table is the whole contract.</p>
+      </div>
+      <div style="overflow-x:auto;border:1px solid var(--line);border-radius:14px">
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;min-width:720px">
+          <caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">What each lab computes for real and what it simplifies</caption>
+          <thead>
+            <tr style="text-align:left;background:rgba(255,255,255,.04)">
+              <th scope="col" style="padding:11px 14px;color:var(--dim);font-weight:600">Lab</th>
+              <th scope="col" style="padding:11px 14px;color:var(--dim);font-weight:600">Computed for real</th>
+              <th scope="col" style="padding:11px 14px;color:var(--dim);font-weight:600">Deliberately simplified</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-top:1px solid var(--line)"><th scope="row" style="padding:10px 14px;text-align:left;font-weight:600">Tokenizer</th><td style="padding:10px 14px;color:var(--muted)">BPE training and encoding, merge order, token IDs</td><td style="padding:10px 14px;color:var(--dim)">One corpus in the page, vocabulary capped for speed</td></tr>
+            <tr style="border-top:1px solid var(--line)"><th scope="row" style="padding:10px 14px;text-align:left;font-weight:600">Embeddings</th><td style="padding:10px 14px;color:var(--muted)">PCA projection, cosine similarity, analogy arithmetic</td><td style="padding:10px 14px;color:var(--dim)">36 hand-authored 12-D vectors, not a trained model</td></tr>
+            <tr style="border-top:1px solid var(--line)"><th scope="row" style="padding:10px 14px;text-align:left;font-weight:600">Attention</th><td style="padding:10px 14px;color:var(--muted)">Q·K·V projections, scaled dot products, softmax, causal mask, entropy</td><td style="padding:10px 14px;color:var(--dim)">Tiny head dimension, fixed projection weights</td></tr>
+            <tr style="border-top:1px solid var(--line)"><th scope="row" style="padding:10px 14px;text-align:left;font-weight:600">Transformer</th><td style="padding:10px 14px;color:var(--muted)">LayerNorm, GELU, residuals, attention, softmax prediction</td><td style="padding:10px 14px;color:var(--dim)">One block, one token path, small dimensions</td></tr>
+            <tr style="border-top:1px solid var(--line)"><th scope="row" style="padding:10px 14px;text-align:left;font-weight:600">Decoding</th><td style="padding:10px 14px;color:var(--muted)">Temperature, top-k, top-p, sampling, entropy</td><td style="padding:10px 14px;color:var(--dim)">Bigram distribution rather than a full LM head</td></tr>
+            <tr style="border-top:1px solid var(--line)"><th scope="row" style="padding:10px 14px;text-align:left;font-weight:600">Training</th><td style="padding:10px 14px;color:var(--muted)">Forward pass, analytic gradients, gradient descent, loss history</td><td style="padding:10px 14px;color:var(--dim)">1→8→1 network, scalar regression task</td></tr>
+            <tr style="border-top:1px solid var(--line)"><th scope="row" style="padding:10px 14px;text-align:left;font-weight:600">RAG</th><td style="padding:10px 14px;color:var(--muted)">TF-IDF, BM25, sentence scoring, extractive answer assembly</td><td style="padding:10px 14px;color:var(--dim)">Small built-in corpus, no neural reranker</td></tr>
+            <tr style="border-top:1px solid var(--line)"><th scope="row" style="padding:10px 14px;text-align:left;font-weight:600">Agents</th><td style="padding:10px 14px;color:var(--muted)">A real observe → think → act loop; local tools execute</td><td style="padding:10px 14px;color:var(--dim)">Rule-based planner instead of an LLM controller</td></tr>
+            <tr style="border-top:1px solid var(--line)"><th scope="row" style="padding:10px 14px;text-align:left;font-weight:600">3D game</th><td style="padding:10px 14px;color:var(--muted)">WebGL scene, raycast interaction, graded quiz gates, toy softmax</td><td style="padding:10px 14px;color:var(--dim)">16 connections, four levels, illustrative weights</td></tr>
+            <tr style="border-top:1px solid var(--line)"><th scope="row" style="padding:10px 14px;text-align:left;font-weight:600">Quiz</th><td style="padding:10px 14px;color:var(--muted)">30 questions, every answer explained, offline scoring</td><td style="padding:10px 14px;color:var(--dim)">Not a certification; a self-check</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="faq">
+    <div class="wrap">
+      <div class="grid grid--2" style="align-items:start;gap:30px">
+        <div>
+          <span class="eyebrow">Questions</span>
+          <h2 style="font-size:clamp(26px,3.4vw,38px)">The things people ask first.</h2>
+          <p style="color:var(--muted);font-size:14px">Still unsure? Open an issue on GitHub — the repo is maintained and the labs are testable.</p>
+          <a class="btn btn--primary" style="margin-top:8px" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/issues/new/choose" target="_blank" rel="noopener">Ask a question ↗</a>
+        </div>
+        <div class="faq">
+          <details open>
+            <summary>Do I need a GPU?</summary>
+            <p>Not for the labs — they run on the CPU in your browser. The notebooks run on a laptop; fine-tuning and quantization benefit from a GPU, and the training notebooks detect CUDA automatically.</p>
+          </details>
+          <details>
+            <summary>Is this a course or a reference?</summary>
+            <p>A self-paced curriculum with a fixed route and free exploration. The README gives the route; the labs let you jump to whatever is confusing you. Nothing expires and there is no signup.</p>
+          </details>
+          <details>
+            <summary>How long does it take?</summary>
+            <p>The ten labs take about 90 minutes end to end. The notebook path is roughly two focused weeks, depending on how much you write yourself versus read.</p>
+          </details>
+          <details>
+            <summary>Does my text leave the page?</summary>
+            <p>No. There is no backend, no analytics, and no network call for the lab computations. You can disconnect and the labs still work.</p>
+          </details>
+          <details>
+            <summary>Why are the models so small?</summary>
+            <p>So you can inspect every number. A 7B model teaches the same operations but hides them behind a download. Start where the math is visible, then scale the same ideas in the notebooks.</p>
+          </details>
+          <details>
+            <summary>Can I use it commercially?</summary>
+            <p>Yes. MIT license. Attribution is appreciated but not required. The deployment template includes a Dockerfile and a FastAPI service you can adapt.</p>
+          </details>
+          <details>
+            <summary>How is this different from a tutorial?</summary>
+            <p>Every concept has runnable code and a live counterpart. There are no placeholder diagrams: the labs compute, the notebooks train, the deployment template serves. The CI parses every notebook.</p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="start">
+    <div class="wrap">
+      <div style="border:1px solid rgba(124,92,255,.32);border-radius:24px;padding:clamp(26px,4vw,48px);background:radial-gradient(120% 160% at 10% 0%, rgba(124,92,255,.22), transparent 55%), radial-gradient(120% 160% at 90% 100%, rgba(34,211,238,.12), transparent 55%), rgba(9,11,20,.8);box-shadow:var(--shadow)">
+        <div class="grid grid--2" style="align-items:center;gap:30px">
+          <div>
+            <span class="pill pill--brand"><span class="pill__dot"></span>Free · MIT · no signup</span>
+            <h2 style="margin:14px 0 10px">Clone it. Run it. Ship it.</h2>
+            <p style="color:var(--muted);font-size:14px;margin-bottom:20px">The fastest path: open a lab, then run the notebooks when you want to train something. The deployment template turns a model into an API you can call.</p>
+            <div class="hero__actions" style="margin-bottom:0">
+              <a class="btn btn--primary" href="./demo/tokenizer.html">Start with the tokenizer</a>
+              <a class="btn btn--ghost" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero#-beginner-guide--read-this-and-you-are-a-professional" target="_blank" rel="noopener">Read the beginner guide</a>
+            </div>
+          </div>
+          <div style="border:1px solid var(--line-strong);border-radius:12px;background:#07080f;overflow:hidden">
+            <div style="display:flex;gap:5px;padding:9px 12px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)"><i style="width:8px;height:8px;border-radius:50%;background:#ff5f57"></i><i style="width:8px;height:8px;border-radius:50%;background:#febc2e"></i><i style="width:8px;height:8px;border-radius:50%;background:#28c840"></i></div>
+            <pre style="margin:0;padding:16px 18px;font:12px/1.9 var(--mono);color:#c9d2e8;overflow-x:auto"><span style="color:#6b7590"># the labs need no install</span>
+git clone https://github.com/M0-AR/LLM-From-Zero-to-Hero.git
+<span style="color:#6b7590"># notebooks</span>
+python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+jupyter lab
+<span style="color:#6b7590"># serve the live labs</span>
+python3 -m http.server 8000</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot__in">
+      <div class="foot__brand">
+        <a class="brand" href="./preview.html">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2.2" fill="#fff"/><circle cx="5" cy="18" r="2.2" fill="#fff" opacity=".85"/><circle cx="19" cy="18" r="2.2" fill="#fff" opacity=".85"/><path d="M12 7.2 6.4 15.8M12 7.2l5.6 8.6M7.2 18h9.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+          <span>Zero to Hero<small>LLM curriculum</small></span>
+        </a>
+        <p>From a raw sentence to a working agent, with every step runnable. Built and maintained in the open.</p>
+      </div>
+      <div class="foot__cols">
+        <div class="foot__col">
+          <b>Learn</b>
+          <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero#-beginner-guide--read-this-and-you-are-a-professional" target="_blank" rel="noopener">Beginner guide</a>
+          <a href="#curriculum">Curriculum</a>
+          <a href="./demo/index.html">All labs</a>
+          <a href="./demo/quiz.html">Quiz arena</a>
+        </div>
+        <div class="foot__col">
+          <b>Build</b>
+          <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero" target="_blank" rel="noopener">Repository</a>
+          <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/tree/main/03-production/03_06_deployment" target="_blank" rel="noopener">Deployment template</a>
+          <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/blob/main/ROADMAP.md" target="_blank" rel="noopener">Roadmap</a>
+          <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/issues/new/choose" target="_blank" rel="noopener">Issues</a>
+        </div>
+        <div class="foot__col">
+          <b>About</b>
+          <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>
+          <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
+          <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/blob/main/CODE_OF_CONDUCT.md" target="_blank" rel="noopener">Code of conduct</a>
+          <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero/releases" target="_blank" rel="noopener">Releases</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot__base">
+      <span>© <span data-year>2026</span> Mohamad Al-Ashmar · MIT License</span>
+      <span><a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero">GitHub</a> · <a href="./preview.html#demo">Live demo</a> · <a href="#top">Back to top ↑</a></span>
+    </div>
+  </div>
+</footer>
+
+<script src="./demo/assets/quiz-data.js"></script>
+<script type="module" src="./assets/js/hub.js"></script>
+</body>
+</html>

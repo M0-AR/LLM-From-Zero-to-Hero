@@ -1,0 +1,15 @@
+.git
+.github
+**/.ipynb_checkpoints
+**/__pycache__
+**/*.pyc
+*.ipynb
+00-foundations
+01-llm-basics
+02-training
+03-production
+04-portfolio
+extras
+docs
+*.md
+!README.md

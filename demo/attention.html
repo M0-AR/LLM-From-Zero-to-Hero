@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<title>Attention X-Ray — Watch every token look at every other</title>
+<meta name="description" content="Compute real scaled dot-product self-attention in your browser. Explore heatmaps, causal masks, multiple heads, and attention entropy.">
+<link rel="stylesheet" href="./assets/lab.css">
+<style>
+  .sentence { font-size: 14px; }
+  .tok-row { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; }
+  .tok { border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text); border-radius:8px; padding:5px 9px; font: 600 12px var(--mono); cursor:pointer; }
+  .tok[aria-pressed="true"] { background:rgba(124,92,255,.28); border-color:rgba(124,92,255,.65); box-shadow:0 0 0 2px rgba(124,92,255,.15); }
+  .tok:hover { border-color:var(--line-strong); background:rgba(255,255,255,.08); }
+  .heat-wrap { position:relative; border-radius:13px; border:1px solid var(--line); background:rgba(0,0,0,.22); overflow:hidden; }
+  #heat { display:block; width:100%; height:390px; touch-action:manipulation; }
+  .heat-tip { position:absolute; z-index:3; pointer-events:none; transform:translate(-50%,-120%); padding:6px 9px; border-radius:8px; background:#12172a; border:1px solid var(--line-strong); font:11px var(--mono); color:var(--text); white-space:nowrap; opacity:0; transition:opacity .12s; box-shadow:0 12px 30px -12px #000; }
+  .heat-tip.show { opacity:1; }
+  .attn-list { display:grid; gap:7px; }
+  .attn-item { display:grid; grid-template-columns: 88px 1fr 46px; gap:8px; align-items:center; font-size:12px; }
+  .attn-item .bar { height:7px; border-radius:7px; background:rgba(255,255,255,.06); overflow:hidden; }
+  .attn-item .bar i { display:block; height:100%; background:linear-gradient(90deg,var(--brand),var(--cyan)); }
+  .attn-item .mono { text-align:right; color:var(--muted); font-size:11px; }
+  #heat-table td, #heat-table th { font-family:var(--mono); font-size:10.5px; padding:4px 6px; }
+  @media (max-width:700px){ #heat { height:330px; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="lab-nav">
+  <div class="lab-nav__in">
+    <a class="brand" href="../preview.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2.2" fill="#fff"/><circle cx="5" cy="18" r="2.2" fill="#fff" opacity=".85"/><circle cx="19" cy="18" r="2.2" fill="#fff" opacity=".85"/><path d="M12 7.2 6.4 15.8M12 7.2l5.6 8.6M7.2 18h9.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span>Zero to Hero<small>Interactive lab</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Lab navigation">
+      <a class="nav-link hide-sm" href="./index.html">All labs</a>
+      <a class="nav-link hide-sm" href="./game.html">3D game</a>
+      <a class="nav-link" href="../preview.html">Showcase</a>
+      <a class="nav-link" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="lab-head">
+    <span class="eyebrow">Lab 03 · Self-attention</span>
+    <h1>Watch every token look at every other.</h1>
+    <p class="lede">Self-attention is a weighted conversation. Each token asks a question, every token advertises what it knows, and the answers are mixed. This page computes real scaled dot-product attention over your sentence with fixed illustrative projections.</p>
+  </div>
+
+  <div class="split" style="grid-template-columns: minmax(0,1.3fr) minmax(0,.7fr)">
+    <section class="panel" aria-labelledby="heat-h">
+      <div class="panel-head">
+        <h2 id="heat-h">Attention heatmap</h2>
+        <span class="chip chip--live">Live computation</span>
+      </div>
+
+      <div class="field" style="margin-bottom:10px">
+        <label for="sentence">Sentence <output id="tok-count">0 tokens</output></label>
+        <input id="sentence" type="text" value="The cat sat on the mat because it was warm" autocomplete="off">
+      </div>
+      <div class="btn-row" style="margin-bottom:6px" aria-label="Example sentences">
+        <button class="btn btn--sm" type="button" data-sentence="The cat sat on the mat because it was warm">Pronoun</button>
+        <button class="btn btn--sm" type="button" data-sentence="Attention connects every token to every other token">Definition</button>
+        <button class="btn btn--sm" type="button" data-sentence="Retrieval finds evidence before the model writes an answer">RAG</button>
+        <button class="btn btn--sm" type="button" data-sentence="The bank by the river closed the account">Ambiguity</button>
+      </div>
+
+      <div class="tok-row" id="tokens" role="group" aria-label="Tokens. Select a query token."></div>
+
+      <div class="heat-wrap">
+        <canvas id="heat" aria-label="Attention weight heatmap. Rows are query tokens, columns are key tokens." role="img"></canvas>
+        <div class="heat-tip" id="heat-tip"></div>
+      </div>
+      <p class="tiny dim" style="margin-top:8px">Rows = the token doing the looking (query). Columns = the token being looked at (key). Brighter means more weight. Hover a cell for exact values; click a row to focus it.</p>
+
+      <div class="grid g3" style="margin-top:14px">
+        <div class="field"><label for="head">Head</label>
+          <div class="seg" id="head" role="group" aria-label="Attention head">
+            <button type="button" data-head="0" aria-pressed="true">Head 1</button>
+            <button type="button" data-head="1" aria-pressed="false">Head 2</button>
+            <button type="button" data-head="avg" aria-pressed="false">Average</button>
+          </div>
+        </div>
+        <div class="field"><label for="temp">Sharpness <output id="temp-out">1.00×</output></label>
+          <input id="temp" type="range" min="0.5" max="2" step="0.1" value="1">
+        </div>
+        <div class="field"><label>&nbsp;</label>
+          <label class="switch-row" style="padding:8px 0"><input type="checkbox" id="causal"> Causal mask (no future)</label>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid" style="gap:16px">
+      <section class="panel" aria-labelledby="focus-h">
+        <div class="panel-head"><h2 id="focus-h">Focus</h2><span class="mono tiny dim" id="focus-token">—</span></div>
+        <p class="small muted" style="margin-bottom:10px">What the selected query token attends to most.</p>
+        <div id="attn-list" class="attn-list"></div>
+        <hr class="hr">
+        <div class="grid g2" style="gap:8px">
+          <div class="stat"><span>Entropy</span><strong id="entropy" style="font-size:19px">—</strong></div>
+          <div class="stat"><span>Focus score</span><strong id="focus-score" style="font-size:19px">—</strong></div>
+        </div>
+        <p class="tiny dim" style="margin-top:8px">Focus = 1 − entropy ÷ max entropy. High focus means the row concentrates on few tokens.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="formula-h">
+        <div class="panel-head"><h2 id="formula-h">The actual math</h2></div>
+        <div class="callout mono" style="font-size:12.5px">Attention(Q, K, V) = softmax(QKᵀ / √d<sub>k</sub>) V</div>
+        <dl class="kv" style="margin-top:12px">
+          <dt>d_model</dt><dd>8 illustrative dimensions</dd>
+          <dt>d_k</dt><dd>8 per head</dd>
+          <dt>Heads</dt><dd>2 parallel projections</dd>
+          <dt>Mask</dt><dd id="mask-state">off</dd>
+        </dl>
+        <p class="tiny dim" style="margin-top:10px">Each cell is a softmax-normalized weight. Every row sums to 1.</p>
+      </section>
+
+      <div class="reality">
+        <span aria-hidden="true">✓</span>
+        <div><b>What is real here:</b> queries, keys, values, scaled scores, masking, softmax, and entropy are computed live. The projection matrices are fixed educational weights, so the pattern is illustrative rather than a pretrained model's behaviour.</div>
+      </div>
+    </div>
+  </div>
+
+  <section class="panel" style="margin-top:18px" aria-labelledby="read-h">
+    <div class="panel-head"><h2 id="read-h">How to read it</h2></div>
+    <div class="grid g3">
+      <div><h3>Rows are queries</h3><p class="small muted">The highlighted token is the one doing the looking. Its row shows how it splits attention across the sentence.</p></div>
+      <div><h3>Columns are keys</h3><p class="small muted">A bright column means many tokens find that token relevant. Function words often become hubs.</p></div>
+      <div><h3>Masks change the story</h3><p class="small muted">A causal mask hides the future. That is how decoder-only models like GPT are trained to predict the next token fairly.</p></div>
+    </div>
+    <hr class="hr">
+    <details>
+      <summary class="small strong" style="cursor:pointer">Accessible numeric table of the current attention weights</summary>
+      <div class="scroll-x" style="margin-top:12px"><table class="data-table" id="heat-table"></table></div>
+    </details>
+  </section>
+</main>
+
+<footer class="lab-foot">
+  <div class="lab-foot__in">
+    <span>LLM From Zero to Hero · MIT License · <span data-year></span></span>
+    <span><a href="./index.html">All live labs</a> · <a href="../preview.html">Showcase</a> · <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero">Source</a></span>
+  </div>
+</footer>
+
+<script src="./assets/lab.js"></script>
+<script>
+(function () {
+  "use strict";
+  var L = window.Lab;
+  var D = 8;
+
+  var els = {
+    sentence: L.$("#sentence"),
+    tokens: L.$("#tokens"),
+    count: L.$("#tok-count"),
+    heat: L.$("#heat"),
+    tip: L.$("#heat-tip"),
+    head: L.$("#head"),
+    temp: L.$("#temp"),
+    tempOut: L.$("#temp-out"),
+    causal: L.$("#causal"),
+    list: L.$("#attn-list"),
+    focusToken: L.$("#focus-token"),
+    entropy: L.$("#entropy"),
+    focusScore: L.$("#focus-score"),
+    maskState: L.$("#mask-state"),
+    table: L.$("#heat-table")
+  };
+
+  var state = { tokens: [], head: 0, query: 0, hover: null };
+
+  function hashString(s) {
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+
+  function randVec(seed, len, scale) {
+    var rnd = L.seeded(seed);
+    return Array.from({ length: len }, function () { return (rnd() * 2 - 1) * (scale || 1); });
+  }
+
+  function makeMatrix(seed, n, scale) {
+    var r = L.seeded(seed);
+    return Array.from({ length: n }, function () {
+      return Array.from({ length: n }, function () { return (r() * 2 - 1) * scale; });
+    });
+  }
+
+  var W = [
+    { q: makeMatrix(101, D, 0.45), k: makeMatrix(202, D, 0.45), v: makeMatrix(303, D, 0.45) },
+    { q: makeMatrix(404, D, 0.45), k: makeMatrix(505, D, 0.45), v: makeMatrix(606, D, 0.45) }
+  ];
+
+  function matVec(m, v) {
+    return m.map(function (row) { return L.dot(row, v); });
+  }
+
+  function tokenEmb(token, pos) {
+    var seed = hashString(token);
+    var base = randVec(seed, D, 1);
+    return base.map(function (x, i) { return x + 0.32 * Math.sin((pos + 1) * (i + 1) * 0.7); });
+  }
+
+  function compute(tokens) {
+    var X = tokens.map(function (t, i) { return tokenEmb(t, i); });
+    return W.map(function (w) {
+      var Q = X.map(function (x) { return matVec(w.q, x); });
+      var K = X.map(function (x) { return matVec(w.k, x); });
+      var V = X.map(function (x) { return matVec(w.v, x); });
+      var n = tokens.length;
+      var weights = [];
+      for (var i = 0; i < n; i++) {
+        var row = [];
+        for (var j = 0; j < n; j++) {
+          if (els.causal.checked && j > i) { row.push(0); continue; }
+          var score = L.dot(Q[i], K[j]) / (Math.sqrt(D) * Math.max(0.5, parseFloat(els.temp.value)));
+          row.push(score);
+        }
+        weights.push(row);
+      }
+      var rows = weights.map(function (row) { return L.softmax(row); });
+      if (els.causal.checked) {
+        rows = rows.map(function (row, i) {
+          var masked = row.map(function (p, j) { return j > i ? 0 : p; });
+          var s = L.sum(masked);
+          return masked.map(function (p) { return s ? p / s : 0; });
+        });
+      }
+      return { Q: Q, K: K, V: V, weights: rows };
+    });
+  }
+
+  function currentWeights() {
+    var heads = compute(state.tokens);
+    if (state.head === "avg") {
+      var n = state.tokens.length;
+      return Array.from({ length: n }, function (_, i) {
+        return Array.from({ length: n }, function (_, j) { return (heads[0].weights[i][j] + heads[1].weights[i][j]) / 2; });
+      });
+    }
+    return heads[state.head].weights;
+  }
+
+  function colorFor(w) {
+    var hue = 258 - Math.min(1, w * 3.2) * 68;
+    var light = 12 + Math.min(1, w * 2.6) * 46;
+    return "hsl(" + hue + ", 84%, " + light + "%)";
+  }
+
+  function draw() {
+    if (!state.tokens.length) return;
+    var weights = currentWeights();
+    var c = L.setupCanvas(els.heat);
+    var ctx = c.ctx, Wd = c.w, H = c.h;
+    ctx.clearRect(0, 0, Wd, H);
+    var n = state.tokens.length;
+    var left = 74, top = 48, right = 10, bottom = 10;
+    var cell = Math.min((Wd - left - right) / n, (H - top - bottom) / n);
+    var ox = left + (Wd - left - right - cell * n) / 2;
+    var oy = top;
+
+    ctx.font = "10px ui-monospace, monospace";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (var i = 0; i < n; i++) {
+      var label = state.tokens[i].slice(0, 9);
+      ctx.fillStyle = i === state.query ? "#e9edf9" : "#7d87a0";
+      ctx.fillText(label, ox - 6, oy + cell * i + cell / 2);
+    }
+
+    ctx.save();
+    ctx.translate(ox + cell / 2, oy - 7);
+    ctx.rotate(-0.58);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#7d87a0";
+    for (var j = 0; j < n; j++) {
+      ctx.fillText(state.tokens[j].slice(0, 9), cell * j, 0);
+    }
+    ctx.restore();
+
+    for (var r = 0; r < n; r++) {
+      for (var col = 0; col < n; col++) {
+        var w = weights[r][col];
+        ctx.fillStyle = colorFor(w);
+        ctx.fillRect(ox + col * cell + 1, oy + r * cell + 1, cell - 2, cell - 2);
+        if (cell > 34) {
+          ctx.fillStyle = w > 0.33 ? "#f4f8ff" : "rgba(233,237,249,.62)";
+          ctx.textAlign = "center";
+          ctx.fillText(w.toFixed(2), ox + col * cell + cell / 2, oy + r * cell + cell / 2);
+        }
+      }
+    }
+
+    if (state.hover) {
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(ox + state.hover.j * cell + 1, oy + state.hover.i * cell + 1, cell - 2, cell - 2);
+    }
+    if (state.query >= 0) {
+      ctx.strokeStyle = "rgba(34,211,238,.9)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(ox - 1, oy + state.query * cell, cell * n + 2, cell);
+    }
+
+    // lightweight grid border
+    ctx.strokeStyle = "rgba(255,255,255,.08)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(ox, oy, cell * n, cell * n);
+
+    els.table.innerHTML = "<thead><tr><th>query \\ key</th>" + state.tokens.map(function (t) { return "<th>" + L.esc(t) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      weights.map(function (row, i) {
+        return "<tr><th>" + L.esc(state.tokens[i]) + "</th>" + row.map(function (w) {
+          return "<td>" + w.toFixed(3) + "</td>";
+        }).join("") + "</tr>";
+      }).join("") + "</tbody>";
+  }
+
+  function renderFocus() {
+    var weights = currentWeights();
+    var row = weights[state.query] || [];
+    var n = state.tokens.length;
+    els.focusToken.textContent = "“" + state.tokens[state.query] + "”";
+    var ranked = row.map(function (w, j) { return { j: j, w: w, t: state.tokens[j] }; })
+      .sort(function (a, b) { return b.w - a.w; }).slice(0, 5);
+    els.list.innerHTML = ranked.map(function (x) {
+      return '<div class="attn-item"><b>' + L.esc(x.t) + '</b><span class="bar"><i style="width:' +
+        (x.w * 100).toFixed(1) + '%"></i></span><span class="mono">' + x.w.toFixed(3) + '</span></div>';
+    }).join("");
+    var entropy = -row.reduce(function (s, p) { return p > 0 ? s + p * Math.log2(p) : s; }, 0);
+    var maxEntropy = Math.log2(n);
+    els.entropy.textContent = entropy.toFixed(2);
+    els.focusScore.textContent = maxEntropy ? Math.round((1 - entropy / maxEntropy) * 100) + "%" : "—";
+    els.maskState.textContent = els.causal.checked ? "causal (future hidden)" : "off (bidirectional)";
+  }
+
+  function renderTokens() {
+    els.tokens.innerHTML = state.tokens.map(function (t, i) {
+      return '<button class="tok" type="button" data-i="' + i + '" aria-pressed="' + (i === state.query) + '">' + L.esc(t) + '</button>';
+    }).join("");
+    L.$$(".tok", els.tokens).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.query = parseInt(btn.getAttribute("data-i"), 10);
+        renderTokens(); draw(); renderFocus();
+        L.announce("Query token " + state.tokens[state.query]);
+      });
+    });
+  }
+
+  function analyze(sentence) {
+    var tokens = (sentence.toLowerCase().match(/[a-z']+|[0-9]+|[.,!?;:]/g) || []).slice(0, 16);
+    if (!tokens.length) tokens = ["hello"];
+    state.tokens = tokens;
+    state.query = Math.min(state.query, tokens.length - 1);
+    els.count.textContent = tokens.length + " tokens" + (tokens.length === 16 ? " (first 16)" : "");
+    renderTokens(); draw(); renderFocus();
+  }
+
+  els.heat.addEventListener("mousemove", function (e) {
+    if (!state.tokens.length) return;
+    var rect = els.heat.getBoundingClientRect();
+    var n = state.tokens.length;
+    var left = 74, top = 48, right = 10, bottom = 10;
+    var cell = Math.min((rect.width - left - right) / n, (rect.height - top - bottom) / n);
+    var ox = left + (rect.width - left - right - cell * n) / 2;
+    var x = e.clientX - rect.left, y = e.clientY - rect.top;
+    var j = Math.floor((x - ox) / cell), i = Math.floor((y - top) / cell);
+    if (i >= 0 && i < n && j >= 0 && j < n) {
+      var w = currentWeights()[i][j];
+      state.hover = { i: i, j: j };
+      els.tip.textContent = state.tokens[i] + " → " + state.tokens[j] + " · " + w.toFixed(3);
+      els.tip.style.left = (e.clientX - rect.left) + "px";
+      els.tip.style.top = (e.clientY - rect.top) + "px";
+      els.tip.classList.add("show");
+      draw();
+    } else {
+      state.hover = null;
+      els.tip.classList.remove("show");
+      draw();
+    }
+  });
+  els.heat.addEventListener("mouseleave", function () {
+    state.hover = null; els.tip.classList.remove("show"); draw();
+  });
+  els.heat.addEventListener("click", function () {
+    if (state.hover) { state.query = state.hover.i; renderTokens(); renderFocus(); draw(); }
+  });
+
+  els.head.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-head]");
+    if (!b) return;
+    L.$$("button", els.head).forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+    b.setAttribute("aria-pressed", "true");
+    state.head = b.getAttribute("data-head") === "avg" ? "avg" : parseInt(b.getAttribute("data-head"), 10);
+    draw(); renderFocus();
+  });
+
+  els.temp.addEventListener("input", function () {
+    els.tempOut.textContent = parseFloat(els.temp.value).toFixed(2) + "×";
+    draw(); renderFocus();
+  });
+  els.causal.addEventListener("change", function () { draw(); renderFocus(); });
+  els.sentence.addEventListener("change", function () { state.query = 0; analyze(els.sentence.value); });
+  L.$$("[data-sentence]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      els.sentence.value = b.getAttribute("data-sentence");
+      state.query = 0;
+      analyze(els.sentence.value);
+    });
+  });
+  window.addEventListener("resize", L.debounce(draw, 150));
+
+  state.query = 6;
+  analyze(els.sentence.value);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<title>Tokenizer Lab — See text the way a model sees it</title>
+<meta name="description" content="Train a real Byte-Pair Encoding tokenizer in your browser and watch text become token IDs. Part of LLM From Zero to Hero.">
+<link rel="stylesheet" href="./assets/lab.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="lab-nav">
+  <div class="lab-nav__in">
+    <a class="brand" href="../preview.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2.2" fill="#fff"/><circle cx="5" cy="18" r="2.2" fill="#fff" opacity=".85"/><circle cx="19" cy="18" r="2.2" fill="#fff" opacity=".85"/><path d="M12 7.2 6.4 15.8M12 7.2l5.6 8.6M7.2 18h9.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span>Zero to Hero<small>Interactive lab</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Lab navigation">
+      <a class="nav-link hide-sm" href="./index.html">All labs</a>
+      <a class="nav-link hide-sm" href="./game.html">3D game</a>
+      <a class="nav-link" href="../preview.html">Showcase</a>
+      <a class="nav-link" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="lab-head">
+    <span class="eyebrow">Lab 01 · Tokenization</span>
+    <h1>See text the way a model sees it.</h1>
+    <p class="lede">A language model never reads words. It reads token IDs. This page trains a real Byte-Pair Encoding tokenizer on a small corpus, then uses it to split any text you type. Change the merge budget and watch the vocabulary adapt.</p>
+  </div>
+
+  <div class="split">
+    <section class="panel" aria-labelledby="play-h">
+      <div class="panel-head">
+        <h2 id="play-h">Tokenizer playground</h2>
+        <span class="chip chip--live">Runs locally</span>
+      </div>
+
+      <div class="field">
+        <label for="text-input">Your text <output id="char-count">0 chars</output></label>
+        <textarea id="text-input" spellcheck="false">Attention lets every token look at every other token. The model turns text into tokens, then turns tokens into vectors.</textarea>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:16px" aria-label="Example texts">
+        <button class="btn btn--sm" type="button" data-preset="The cat sat on the mat because it was warm. Attention connected the pronoun to the noun.">Simple sentence</button>
+        <button class="btn btn--sm" type="button" data-preset="Retrieval augmented generation retrieves relevant passages, inserts them into the prompt, and asks the model to answer with citations. Faithfulness measures whether the answer is grounded in the retrieved evidence.">RAG explanation</button>
+        <button class="btn btn--sm" type="button" data-preset="def softmax(x): return exp(x) / sum(exp(x))  # numerical stability matters">Code</button>
+        <button class="btn btn--sm" type="button" data-preset="antidisestablishmentarianism pseudopseudohypoparathyroidism floccinaucinihilipilification">Rare words</button>
+      </div>
+
+      <div class="field">
+        <label for="merges">Merge budget <output id="merge-out">200 merges</output></label>
+        <input id="merges" type="range" min="20" max="320" step="20" value="200">
+        <p class="tiny dim" style="margin:0">More merges means longer tokens and a larger vocabulary. This is exactly the trade-off tokenizer designers tune.</p>
+      </div>
+
+      <hr class="hr">
+
+      <div class="panel-head" style="margin-bottom:10px">
+        <h3 style="margin:0">Tokens</h3>
+        <span class="tiny dim" id="vocab-size"></span>
+      </div>
+      <div id="token-stream" class="token-stream" aria-label="Tokenized output"></div>
+      <p class="tiny dim" style="margin-top:10px">Each chip shows the token text and its integer ID. <span class="mono">▁</span> marks a leading space.</p>
+    </section>
+
+    <div class="grid" style="gap:16px">
+      <section class="panel" aria-labelledby="stats-h">
+        <div class="panel-head"><h2 id="stats-h">Live measurements</h2></div>
+        <div class="grid g2" style="gap:10px">
+          <div class="stat"><span>Tokens</span><strong id="stat-tokens">—</strong></div>
+          <div class="stat"><span>Characters</span><strong id="stat-chars">—</strong></div>
+          <div class="stat"><span>Bytes (UTF-8)</span><strong id="stat-bytes">—</strong></div>
+          <div class="stat"><span>Chars / token</span><strong id="stat-ratio">—</strong></div>
+        </div>
+        <div class="chart-legend" style="margin-top:14px">
+          <span><i style="background:var(--brand)"></i>BPE tokens</span>
+          <span><i style="background:var(--cyan)"></i>Words</span>
+          <span><i style="background:var(--dim)"></i>Characters</span>
+        </div>
+        <div class="chart-wrap" style="margin-top:8px"><canvas id="compare-chart" height="170" aria-label="Bar chart comparing characters, words, and BPE tokens" role="img"></canvas></div>
+      </section>
+
+      <section class="panel" aria-labelledby="merge-h">
+        <div class="panel-head"><h2 id="merge-h">What the tokenizer learned</h2></div>
+        <p class="small muted" style="margin-bottom:10px">The most recent merges, in order. Each line combines the most frequent adjacent pair in the corpus.</p>
+        <div id="merge-list" class="token-stream" style="max-height:130px;overflow:auto"></div>
+      </section>
+
+      <div class="reality">
+        <span aria-hidden="true">✓</span>
+        <div><b>What is real here:</b> the BPE training, merges, IDs, and encoding all run in your browser on the corpus below. This is a small educational tokenizer, not GPT's production vocabulary. The mechanics are the same.</div>
+      </div>
+    </div>
+  </div>
+
+  <section class="panel" style="margin-top:18px" aria-labelledby="how-h">
+    <div class="panel-head"><h2 id="how-h">How BPE works, in four steps</h2></div>
+    <div class="grid g4">
+      <div><span class="tag">01</span><h3 style="margin-top:8px">Start with characters</h3><p class="small muted">Every word begins as a sequence of characters. The prefix <span class="mono">▁</span> marks the start of a word.</p></div>
+      <div><span class="tag">02</span><h3 style="margin-top:8px">Count pairs</h3><p class="small muted">Scan the corpus and count every adjacent pair of symbols, weighted by how often the word appears.</p></div>
+      <div><span class="tag">03</span><h3 style="margin-top:8px">Merge the winner</h3><p class="small muted">Turn the most frequent pair into a new symbol. Repeat. Frequent fragments like <span class="mono">ing</span> or <span class="mono">tion</span> become single tokens.</p></div>
+      <div><span class="tag">04</span><h3 style="margin-top:8px">Encode new text</h3><p class="small muted">Apply the learned merges in order. Unseen characters fall back to themselves, so nothing is ever truly unknown.</p></div>
+    </div>
+    <hr class="hr">
+    <details>
+      <summary class="small strong" style="cursor:pointer">Training corpus used on this page</summary>
+      <p class="small muted" id="corpus-preview" style="margin-top:10px"></p>
+    </details>
+  </section>
+</main>
+
+<footer class="lab-foot">
+  <div class="lab-foot__in">
+    <span>LLM From Zero to Hero · MIT License · <span data-year></span></span>
+    <span><a href="./index.html">All live labs</a> · <a href="../preview.html">Showcase</a> · <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero">Source</a></span>
+  </div>
+</footer>
+
+<script src="./assets/lab.js"></script>
+<script>
+(function () {
+  "use strict";
+  var L = window.Lab;
+
+  var CORPUS = [
+    "Large language models learn statistical patterns from text. The model does not read words the way people do.",
+    "A tokenizer converts raw text into tokens. Each token is mapped to an integer identifier. The identifier selects a row in the embedding table.",
+    "Byte pair encoding starts with characters and repeatedly merges the most frequent adjacent pair. Frequent fragments become single tokens. This keeps the vocabulary small while representing rare words as pieces.",
+    "Attention lets every token look at other tokens in the context. The model computes queries, keys, and values. Scaled dot product attention turns similarity scores into weights that sum to one.",
+    "A transformer block combines multi head attention with a position wise feed forward network. Residual connections and layer normalization keep training stable.",
+    "Retrieval augmented generation retrieves relevant passages from a knowledge base, inserts them into the prompt, and asks the model to answer. Faithfulness measures whether the answer is grounded in the retrieved evidence.",
+    "Fine tuning adapts a pretrained model to a task. Low rank adaptation freezes the base weights and trains small adapter matrices. Quantization reduces the precision of weights to save memory.",
+    "An agent can call tools, observe results, and decide what to do next. The react pattern interleaves reasoning with actions. Evaluation and monitoring make production systems trustworthy.",
+    "Text is everywhere: documentation, chat logs, source code, scientific papers, and customer support tickets. Tokenization is the first step that turns that text into numbers a neural network can process.",
+    "Production systems care about latency, cost, safety, and quality. A good evaluation set catches regressions. A good retrieval pipeline reduces hallucinations. A good prompt makes the task explicit."
+  ].join(" ");
+
+  var els = {
+    input: L.$("#text-input"),
+    chars: L.$("#char-count"),
+    merges: L.$("#merges"),
+    mergeOut: L.$("#merge-out"),
+    stream: L.$("#token-stream"),
+    vocab: L.$("#vocab-size"),
+    tokens: L.$("#stat-tokens"),
+    statChars: L.$("#stat-chars"),
+    bytes: L.$("#stat-bytes"),
+    ratio: L.$("#stat-ratio"),
+    mergeList: L.$("#merge-list"),
+    canvas: L.$("#compare-chart"),
+    corpus: L.$("#corpus-preview")
+  };
+
+  els.corpus.textContent = CORPUS;
+
+  var WORDS = CORPUS.toLowerCase().match(/[a-z']+|[0-9]+|[.,!?;:()]/g) || [];
+  var unique = new Map();
+  WORDS.forEach(function (w) {
+    var key = "▁" + w;
+    unique.set(key, (unique.get(key) || 0) + 1);
+  });
+
+  var baseSymbols = new Set(["▁"]);
+  unique.forEach(function (_, w) {
+    Array.from(w).forEach(function (ch) { baseSymbols.add(ch); });
+  });
+  var symbolId = new Map();
+  var nextId = 0;
+  Array.from(baseSymbols).sort().forEach(function (s) { symbolId.set(s, nextId++); });
+
+  function train(maxMerges) {
+    var entries = [];
+    unique.forEach(function (freq, word) {
+      entries.push({ symbols: Array.from(word), freq: freq });
+    });
+    var merges = [];
+    for (var step = 0; step < maxMerges; step++) {
+      var counts = new Map();
+      entries.forEach(function (e) {
+        var s = e.symbols;
+        for (var i = 0; i < s.length - 1; i++) {
+          var key = s[i] + "\u0001" + s[i + 1];
+          counts.set(key, (counts.get(key) || 0) + e.freq);
+        }
+      });
+      var best = null, bestCount = 0;
+      counts.forEach(function (c, key) {
+        if (c > bestCount || (c === bestCount && best && key < best)) {
+          bestCount = c;
+          best = key;
+        }
+      });
+      if (!best || bestCount < 2) break;
+      var parts = best.split("\u0001");
+      var merged = parts[0] + parts[1];
+      merges.push({ a: parts[0], b: parts[1], out: merged, count: bestCount });
+      entries.forEach(function (e) {
+        var s = e.symbols, out = [];
+        for (var i = 0; i < s.length; i++) {
+          if (i < s.length - 1 && s[i] === parts[0] && s[i + 1] === parts[1]) {
+            out.push(merged);
+            i++;
+          } else {
+            out.push(s[i]);
+          }
+        }
+        e.symbols = out;
+      });
+      if (!symbolId.has(merged)) symbolId.set(merged, nextId++);
+    }
+    return merges;
+  }
+
+  var merges = [];
+
+  function encode(text) {
+    var words = text.toLowerCase().match(/[a-z']+|[0-9]+|[.,!?;:()]|\s+/g) || [];
+    var tokens = [];
+    words.forEach(function (chunk) {
+      if (/^\s+$/.test(chunk)) {
+        tokens.push("▁");
+        return;
+      }
+      var symbols = Array.from("▁" + chunk);
+      merges.forEach(function (m) {
+        if (symbols.length < 2) return;
+        var out = [];
+        for (var i = 0; i < symbols.length; i++) {
+          if (i < symbols.length - 1 && symbols[i] === m.a && symbols[i + 1] === m.b) {
+            out.push(m.out);
+            i++;
+          } else {
+            out.push(symbols[i]);
+          }
+        }
+        symbols = out;
+      });
+      tokens.push.apply(tokens, symbols);
+    });
+    return tokens;
+  }
+
+  function display(tok) { return tok.replace(/▁/g, " "); }
+
+  function renderTokens(tokens) {
+    var html = tokens.map(function (t, i) {
+      var id = symbolId.get(t);
+      if (id == null) id = 9000 + (t.charCodeAt(0) || 0);
+      var hue = (id * 47) % 360;
+      var bg = "hsla(" + hue + ", 80%, 62%, .12)";
+      var bd = "hsla(" + hue + ", 80%, 62%, .28)";
+      return '<span class="token" style="background:' + bg + ';border-color:' + bd + '" title="Token ' + L.esc(display(t)) + ' · ID ' + id + '">' +
+        L.esc(display(t) || "␠") + '<small>' + id + '</small></span>';
+    }).join("");
+    els.stream.innerHTML = html || '<span class="dim small">Type something to tokenize.</span>';
+  }
+
+  function drawCompare(chars, words, tokens) {
+    var c = L.setupCanvas(els.canvas);
+    var ctx = c.ctx, w = c.w, h = c.h;
+    ctx.clearRect(0, 0, w, h);
+    var pad = { l: 8, r: 8, t: 10, b: 8 };
+    var rows = [
+      { label: "Characters", value: chars, color: "#6b7590" },
+      { label: "Words", value: words, color: "#22d3ee" },
+      { label: "BPE tokens", value: tokens, color: "#7c5cff" }
+    ];
+    var max = Math.max(1, chars, words, tokens);
+    var rowH = (h - pad.t - pad.b) / rows.length;
+    rows.forEach(function (r, i) {
+      var y = pad.t + i * rowH;
+      var bw = Math.max(2, (w - 130) * (r.value / max));
+      ctx.fillStyle = "rgba(255,255,255,.045)";
+      ctx.fillRect(104, y + 6, w - 112, rowH - 14);
+      ctx.fillStyle = r.color;
+      ctx.globalAlpha = 0.85;
+      ctx.fillRect(104, y + 6, bw, rowH - 14);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#99a3ba";
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(r.label, 0, y + rowH / 2 + 4);
+      ctx.fillStyle = "#e9edf9";
+      ctx.textAlign = "right";
+      ctx.fillText(String(r.value), w - 4, y + rowH / 2 + 4);
+    });
+  }
+
+  function update() {
+    var text = els.input.value;
+    var tokens = encode(text);
+    renderTokens(tokens);
+    var chars = text.length;
+    var words = (text.trim().match(/\S+/g) || []).length;
+    var bytes = new TextEncoder().encode(text).length;
+    els.chars.textContent = chars.toLocaleString() + " chars";
+    els.tokens.textContent = tokens.length.toLocaleString();
+    els.statChars.textContent = chars.toLocaleString();
+    els.bytes.textContent = bytes.toLocaleString();
+    els.ratio.textContent = tokens.length ? (chars / tokens.length).toFixed(2) : "—";
+    els.vocab.textContent = "Vocabulary: " + symbolId.size.toLocaleString() + " symbols";
+    drawCompare(chars, words, tokens.length);
+  }
+
+  function retrain() {
+    var budget = parseInt(els.merges.value, 10);
+    els.mergeOut.textContent = budget + " merges";
+    merges = train(budget);
+    var top = merges.slice(-10).reverse();
+    els.mergeList.innerHTML = top.map(function (m) {
+      return '<span class="token" style="background:rgba(34,211,238,.08);border-color:rgba(34,211,238,.22)">' +
+        L.esc(display(m.a)) + " + " + L.esc(display(m.b)) + " → " + L.esc(display(m.out)) +
+        '<small>×' + m.count + "</small></span>";
+    }).join("") || '<span class="dim small">No pair appears twice in the corpus.</span>';
+    update();
+  }
+
+  els.input.addEventListener("input", L.debounce(update, 90));
+  els.merges.addEventListener("input", L.debounce(retrain, 160));
+  L.$$("[data-preset]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      els.input.value = btn.getAttribute("data-preset");
+      update();
+      els.input.focus();
+    });
+  });
+
+  window.addEventListener("resize", L.debounce(update, 150));
+  retrain();
+})();
+</script>
+</body>
+</html>

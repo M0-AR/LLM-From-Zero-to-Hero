@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<title>Training Loop — Real backpropagation you can watch</title>
+<meta name="description" content="Train a tiny neural network in your browser with real backpropagation, adjustable learning rate, and a pan-and-zoom loss chart.">
+<link rel="stylesheet" href="./assets/lab.css">
+<style>
+  .train-wrap { display:grid; grid-template-columns: minmax(0,1fr) 290px; gap:18px; align-items:start; transition:grid-template-columns .25s ease; }
+  .train-wrap.side-hidden { grid-template-columns: minmax(0,1fr) 0px; }
+  .train-wrap.side-hidden .side { opacity:0; transform:translateX(14px); pointer-events:none; }
+  .side { transition:opacity .2s ease, transform .25s ease; }
+  .chart-box { position:relative; height:300px; border-radius:13px; border:1px solid var(--line); background:rgba(0,0,0,.22); overflow:hidden; }
+  .chart-box canvas { display:block; width:100%; height:100%; }
+  #loss-chart { cursor:grab; }
+  #loss-chart.dragging { cursor:grabbing; }
+  .chart-tip { position:absolute; pointer-events:none; transform:translate(-50%,-140%); background:#12172a; border:1px solid var(--line-strong); border-radius:8px; padding:5px 8px; font:10.5px var(--mono); color:var(--text); opacity:0; transition:opacity .1s; white-space:nowrap; z-index:2; }
+  .chart-tip.show { opacity:1; }
+  .train-flag { font-size:11px; color:var(--dim); }
+  .spin { display:inline-block; animation:spin 1.2s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .stat strong small { font-size:11px; color:var(--dim); font-weight:400; }
+  @media (max-width:860px){ .train-wrap { grid-template-columns: 1fr; } .train-wrap.side-hidden { grid-template-columns: 1fr; } .side { display:none; } .train-wrap:not(.side-hidden) .side { display:block; opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="lab-nav">
+  <div class="lab-nav__in">
+    <a class="brand" href="../preview.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2.2" fill="#fff"/><circle cx="5" cy="18" r="2.2" fill="#fff" opacity=".85"/><circle cx="19" cy="18" r="2.2" fill="#fff" opacity=".85"/><path d="M12 7.2 6.4 15.8M12 7.2l5.6 8.6M7.2 18h9.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span>Zero to Hero<small>Interactive lab</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Lab navigation">
+      <a class="nav-link hide-sm" href="./index.html">All labs</a>
+      <a class="nav-link hide-sm" href="./game.html">3D game</a>
+      <a class="nav-link" href="../preview.html">Showcase</a>
+      <a class="nav-link" href="https://github.com/M0-AR/LLM-From-Zero-to-Hero" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="lab-head">
+    <span class="eyebrow">Lab 06 · Training</span>
+    <h1>Learning is a loop, not a leap.</h1>
+    <p class="lede">Forward pass, loss, backward pass, update. Train a tiny neural network on a 1-D curve with real gradients, then drag and scroll the loss chart to inspect the descent. The same loop trains models with billions of parameters.</p>
+  </div>
+
+  <div class="panel" style="margin-bottom:16px">
+    <div class="train-wrap" id="train-wrap">
+      <div>
+        <div class="panel-head" style="margin-bottom:10px">
+          <h2>Function fit</h2>
+          <div class="btn-row">
+            <button class="btn btn--sm" type="button" id="side-toggle" aria-expanded="true" aria-controls="side">Hide sidebar</button>
+            <span class="train-flag" id="status">Not trained</span>
+          </div>
+        </div>
+        <div class="chart-box" style="height:310px"><canvas id="fit-chart" aria-label="Data points and current model prediction" role="img"></canvas></div>
+
+        <div class="panel-head" style="margin:16px 0 8px">
+          <h2>Loss curve</h2>
+          <span class="tiny dim">drag to pan · scroll to zoom · double-click to reset</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="loss-chart" aria-label="Training loss over epochs. Drag to pan, scroll to zoom." role="img"></canvas>
+          <div class="chart-tip" id="loss-tip"></div>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn btn--sm" type="button" id="zoom-in">Zoom in</button>
+          <button class="btn btn--sm" type="button" id="zoom-out">Zoom out</button>
+          <button class="btn btn--sm" type="button" id="zoom-reset">Reset view</button>
+          <label class="switch-row" style="margin-left:auto;padding:0"><input type="checkbox" id="log" checked> Log scale</label>
+        </div>
+      </div>
+
+      <aside class="side" id="side" aria-label="Training controls">
+        <div class="panel-head"><h2>Experiment</h2></div>
+        <div class="field" style="margin-bottom:12px">
+          <label for="dataset">Target function</label>
+          <select id="dataset">
+            <option value="sine">Sine wave</option>
+            <option value="parabola">Parabola</option>
+            <option value="step">Step function</option>
+            <option value="linear">Linear</option>
+            <option value="damped">Damped wave</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:12px">
+          <label for="lr">Learning rate <output id="lr-out">0.050</output></label>
+          <input id="lr" type="range" min="-3.3" max="-0.5" step="0.05" value="-1.3">
+          <p class="tiny dim" style="margin-top:4px" id="lr-note">Stable</p>
+        </div>
+        <div class="field" style="margin-bottom:12px">
+          <label for="noise">Label noise <output id="noise-out">0.08</output></label>
+          <input id="noise" type="range" min="0" max="0.35" step="0.01" value="0.08">
+        </div>
+        <div class="grid g2" style="gap:8px;margin-bottom:12px">
+          <div class="stat"><span>Epoch</span><strong id="epoch">0</strong></div>
+          <div class="stat"><span>Loss</span><strong id="loss">—</strong></div>
+          <div class="stat"><span>Gradient norm</span><strong id="grad">—</strong></div>
+          <div class="stat"><span>Parameters</span><strong id="params">—</strong></div>
+        </div>
+        <div class="btn-row" style="margin-bottom:10px">
+          <button class="btn btn--primary" type="button" id="train">Train</button>
+          <button class="btn" type="button" id="step">+10 epochs</button>
+          <button class="btn" type="button" id="reset">Reset</button>
+        </div>
+        <p class="tiny dim">The network is 1 → 8 → 1 with tanh activations, trained with full-batch gradient descent and MSE. Everything is computed in JavaScript.</p>
+      </aside>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <section class="panel" aria-labelledby="loop-h">
+      <div class="panel-head"><h2 id="loop-h">The four-step loop</h2></div>
+      <ol class="small muted" style="padding-left:18px;display:grid;gap:6px">
+        <li><b>Forward:</b> push each input through the network to get a prediction.</li>
+        <li><b>Loss:</b> measure how wrong the predictions are with mean squared error.</li>
+        <li><b>Backward:</b> apply the chain rule to find how each weight contributed to the error.</li>
+        <li><b>Update:</b> nudge every weight in the direction that lowers the loss.</li>
+      </ol>
+      <p class="tiny dim" style="margin-top:10px">A large learning rate can overshoot or diverge. Try 0.25 and watch the loss curve. That instability is real, not animated.</p>
+    </section>
+    <div class="reality">
+      <span aria-hidden="true">✓</span>
+      <div><b>What is real here:</b> the network, forward pass, MSE loss, analytic gradients, gradient norm, and parameter updates are all computed live. It is a tiny model, but the training loop is the same shape as the one used for large language models.</div>
+    </div>
+  </div>
+</main>
+
+<footer class="lab-foot">
+  <div class="lab-foot__in">
+    <span>LLM From Zero to Hero · MIT License · <span data-year></span></span>
+    <span><a href="./index.html">All live labs</a> · <a href="../preview.html">Showcase</a> · <a href="https://github.com/M0-AR/LLM-From-Zero-to-Hero">Source</a></span>
+  </div>
+</footer>
+
+<script src="./assets/lab.js"></script>
+<script>
+(function () {
+  "use strict";
+  var L = window.Lab;
+  var H = 8;
+  var els = {
+    fit: L.$("#fit-chart"), loss: L.$("#loss-chart"), tip: L.$("#loss-tip"),
+    lr: L.$("#lr"), lrOut: L.$("#lr-out"), lrNote: L.$("#lr-note"),
+    noise: L.$("#noise"), noiseOut: L.$("#noise-out"), dataset: L.$("#dataset"),
+    epoch: L.$("#epoch"), lossVal: L.$("#loss"), grad: L.$("#grad"), params: L.$("#params"),
+    train: L.$("#train"), step: L.$("#step"), reset: L.$("#reset"), status: L.$("#status"),
+    log: L.$("#log"), sideToggle: L.$("#side-toggle"), wrap: L.$("#train-wrap"),
+    zoomIn: L.$("#zoom-in"), zoomOut: L.$("#zoom-out"), zoomReset: L.$("#zoom-reset")
+  };
+
+  var state = {
+    params: null, data: [], history: [], epoch: 0, running: false, raf: null, seed: 7,
+    view: { min: 0, max: 100 }, hover: null, dragging: null
+  };
+
+  function targetFn(name, x) {
+    if (name === "sine") return Math.sin(x * Math.PI * 1.6) * 0.85;
+    if (name === "parabola") return 2.2 * x * x - 0.7;
+    if (name === "step") return x > 0.1 ? 0.8 : -0.8;
+    if (name === "linear") return 0.9 * x + 0.1;
+    return Math.exp(-1.4 * (x + 0.6)) * Math.sin(x * 9) * 0.9;
+  }
+
+  function makeData() {
+    var name = els.dataset.value;
+    var noise = parseFloat(els.noise.value);
+    var rnd = L.seeded(1000 + state.seed);
+    var pts = [];
+    for (var i = 0; i < 64; i++) {
+      var x = -1 + 2 * i / 63;
+      var y = targetFn(name, x) + (rnd() * 2 - 1) * noise;
+      pts.push({ x: x, y: y });
+    }
+    return pts;
+  }
+
+  function initParams(seed) {
+    var r = L.seeded(seed);
+    return {
+      w1: Array.from({ length: H }, function () { return (r() * 2 - 1) * 1.2; }),
+      b1: Array.from({ length: H }, function () { return (r() * 2 - 1) * 0.4; }),
+      w2: Array.from({ length: H }, function () { return (r() * 2 - 1) * 1.2; }),
+      b2: (r() * 2 - 1) * 0.3
+    };
+  }
+
+  function forward(p, x) {
+    var h = new Array(H), yhat = p.b2;
+    for (var j = 0; j < H; j++) {
+      h[j] = Math.tanh(p.w1[j] * x + p.b1[j]);
+      yhat += p.w2[j] * h[j];
+    }
+    return { yhat: yhat, h: h };
+  }
+
+  function lossOf(p, data) {
+    var s = 0;
+    data.forEach(function (d) { var e = forward(p, d.x).yhat - d.y; s += e * e; });
+    return s / data.length;
+  }
+
+  function trainEpoch(p, data, lr) {
+    var gw1 = new Array(H).fill(0), gb1 = new Array(H).fill(0), gw2 = new Array(H).fill(0), gb2 = 0;
+    data.forEach(function (d) {
+      var out = forward(p, d.x);
+      var dy = 2 * (out.yhat - d.y) / data.length;
+      gb2 += dy;
+      for (var j = 0; j < H; j++) {
+        gw2[j] += dy * out.h[j];
+        var dh = dy * p.w2[j] * (1 - out.h[j] * out.h[j]);
+        gw1[j] += dh * d.x;
+        gb1[j] += dh;
+      }
+    });
+    p.b2 -= lr * gb2;
+    for (var k = 0; k < H; k++) {
+      p.w2[k] -= lr * gw2[k];
+      p.w1[k] -= lr * gw1[k];
+      p.b1[k] -= lr * gb1[k];
+    }
+    var norm = Math.sqrt(gb2 * gb2 + gw1.reduce(function (s, g) { return s + g * g; }, 0) +
+      gb1.reduce(function (s, g) { return s + g * g; }, 0) + gw2.reduce(function (s, g) { return s + g * g; }, 0));
+    return norm;
+  }
+
+  function currentLr() { return Math.pow(10, parseFloat(els.lr.value)); }
+
+  function epochOnce() {
+    var lr = currentLr();
+    var g = trainEpoch(state.params, state.data, lr);
+    state.epoch++;
+    var loss = lossOf(state.params, state.data);
+    state.history.push({ epoch: state.epoch, loss: loss, grad: g });
+    return loss;
+  }
+
+  function setStats(loss, g) {
+    els.epoch.textContent = state.epoch.toLocaleString();
+    els.lossVal.textContent = loss.toFixed(4);
+    els.grad.textContent = g == null ? "—" : g.toFixed(2);
+  }
+
+  function drawFit() {
+    var c = L.setupCanvas(els.fit);
+    var ctx = c.ctx, W = c.w, Hh = c.h;
+    ctx.clearRect(0, 0, W, Hh);
+    var pad = { l: 38, r: 14, t: 14, b: 26 };
+    var plotW = W - pad.l - pad.r, plotH = Hh - pad.t - pad.b;
+    var yMin = -1.5, yMax = 1.5;
+    var X = function (x) { return pad.l + (x + 1) / 2 * plotW; };
+    var Y = function (y) { return pad.t + (yMax - y) / (yMax - yMin) * plotH; };
+
+    ctx.strokeStyle = "rgba(255,255,255,.08)";
+    ctx.fillStyle = "#7d87a0";
+    ctx.font = "9px ui-monospace, monospace";
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (var g = -1.5; g <= 1.5; g += 0.5) {
+      ctx.beginPath(); ctx.moveTo(pad.l, Y(g)); ctx.lineTo(W - pad.r, Y(g)); ctx.stroke();
+      ctx.fillText(g.toFixed(1), pad.l - 5, Y(g));
+    }
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("input x", pad.l + plotW / 2, Hh - pad.b + 8);
+
+    var targetName = els.dataset.value;
+    ctx.strokeStyle = "rgba(255,255,255,.16)";
+    ctx.setLineDash([4, 4]); ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (var i = 0; i <= 120; i++) {
+      var tx = -1 + 2 * i / 120, ty = targetFn(targetName, tx);
+      i ? ctx.lineTo(X(tx), Y(ty)) : ctx.moveTo(X(tx), Y(ty));
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+
+    state.data.forEach(function (d) {
+      ctx.beginPath();
+      ctx.arc(X(d.x), Y(d.y), 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(244,114,182,.65)";
+      ctx.fill();
+    });
+
+    if (state.params) {
+      var grad = ctx.createLinearGradient(pad.l, 0, W - pad.r, 0);
+      grad.addColorStop(0, "#7c5cff"); grad.addColorStop(1, "#22d3ee");
+      ctx.strokeStyle = grad; ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (var k = 0; k <= 160; k++) {
+        var px = -1 + 2 * k / 160;
+        var py = forward(state.params, px).yhat;
+        k ? ctx.lineTo(X(px), Y(py)) : ctx.moveTo(X(px), Y(py));
+      }
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "rgba(244,114,182,.85)"; ctx.beginPath(); ctx.arc(W - pad.r - 8, pad.t + 6, 3, 0, 7); ctx.fill();
+    ctx.fillStyle = "#7d87a0"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
+    ctx.fillText("data", W - pad.r - 14, pad.t + 6);
+  }
+
+  function visibleHistory() {
+    var maxEpoch = Math.max(100, state.epoch);
+    var v = state.view;
+    if (v.max <= v.min) { v.min = 0; v.max = Math.max(100, state.epoch); }
+    var pts = state.history.filter(function (p) { return p.epoch >= v.min && p.epoch <= v.max; });
+    if (!pts.length) pts = state.history.slice(-1);
+    return { pts: pts, maxEpoch: maxEpoch };
+  }
+
+  function drawLoss() {
+    var c = L.setupCanvas(els.loss);
+    var ctx = c.ctx, W = c.w, Hh = c.h;
+    ctx.clearRect(0, 0, W, Hh);
+    var pad = { l: 44, r: 12, t: 14, b: 24 };
+    var pw = W - pad.l - pad.r, ph = Hh - pad.t - pad.b;
+    var vh = visibleHistory();
+    var pts = vh.pts;
+    var useLog = els.log.checked;
+    var vals = pts.map(function (p) { return useLog ? Math.log10(Math.max(1e-9, p.loss)) : p.loss; });
+    var yMin = Math.min.apply(null, vals), yMax = Math.max.apply(null, vals);
+    if (yMax - yMin < 0.1) { yMax += 0.05; yMin -= 0.05; }
+    var padY = (yMax - yMin) * 0.12; yMin -= padY; yMax += padY;
+    var v = state.view;
+    var X = function (e) { return pad.l + (e - v.min) / (v.max - v.min) * pw; };
+    var Y = function (val) { return pad.t + (yMax - val) / (yMax - yMin) * ph; };
+
+    ctx.strokeStyle = "rgba(255,255,255,.07)";
+    ctx.fillStyle = "#7d87a0";
+    ctx.font = "9px ui-monospace, monospace";
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (var g = 0; g <= 4; g++) {
+      var val = yMin + (yMax - yMin) * g / 4;
+      ctx.beginPath(); ctx.moveTo(pad.l, Y(val)); ctx.lineTo(W - pad.r, Y(val)); ctx.stroke();
+      var label = useLog ? Math.pow(10, val).toExponential(1) : val.toFixed(3);
+      ctx.fillText(label, pad.l - 5, Y(val));
+    }
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("epoch", pad.l + pw / 2, Hh - pad.b + 7);
+    ctx.textAlign = "left";
+    ctx.fillText(String(Math.round(v.min)), pad.l, Hh - pad.b + 7);
+    ctx.textAlign = "right";
+    ctx.fillText(String(Math.round(v.max)), W - pad.r, Hh - pad.b + 7);
+
+    if (!state.history.length) {
+      ctx.fillStyle = "#7d87a0"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "12px ui-sans-serif, system-ui";
+      ctx.fillText("Press Train to start the loop", W / 2, Hh / 2);
+      return;
+    }
+
+    var grad = ctx.createLinearGradient(pad.l, 0, W - pad.r, 0);
+    grad.addColorStop(0, "#7c5cff"); grad.addColorStop(1, "#22d3ee");
+    ctx.strokeStyle = grad; ctx.lineWidth = 2;
+    ctx.beginPath();
+    pts.forEach(function (p, i) {
+      var yy = Y(useLog ? Math.log10(Math.max(1e-9, p.loss)) : p.loss);
+      i ? ctx.lineTo(X(p.epoch), yy) : ctx.moveTo(X(p.epoch), yy);
+    });
+    ctx.stroke();
+
+    var last = pts[pts.length - 1];
+    ctx.beginPath();
+    ctx.arc(X(last.epoch), Y(useLog ? Math.log10(Math.max(1e-9, last.loss)) : last.loss), 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = "#22d3ee"; ctx.fill();
+
+    if (state.hover) {
+      var p = state.hover;
+      if (p.epoch >= v.min && p.epoch <= v.max) {
+        var hx = X(p.epoch), hy = Y(useLog ? Math.log10(Math.max(1e-9, p.loss)) : p.loss);
+        ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(hx, pad.t); ctx.lineTo(hx, Hh - pad.b); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(hx, hy, 3.5, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+      }
+    }
+  }
+
+  function redraw() { drawFit(); drawLoss(); }
+
+  function trainLoop() {
+    if (!state.running) return;
+    for (var i = 0; i < 2; i++) epochOnce();
+    var last = state.history[state.history.length - 1];
+    setStats(last.loss, last.grad);
+    if (state.history.length > 0 && state.epoch > state.view.max) {
+      state.view.max = Math.max(100, state.epoch);
+      state.view.min = 0;
+    }
+    redraw();
+    if (state.epoch === 2) els.status.textContent = "Training…";
+    if (state.epoch > 1200 || last.loss < 0.002) {
+      stopTraining();
+      els.status.innerHTML = "Converged · loss " + last.loss.toFixed(4);
+      return;
+    }
+    state.raf = requestAnimationFrame(trainLoop);
+  }
+
+  function startTraining() {
+    if (state.running) { stopTraining(); return; }
+    state.running = true;
+    els.train.textContent = "Pause";
+    els.status.textContent = "Training…";
+    state.raf = requestAnimationFrame(trainLoop);
+  }
+  function stopTraining() {
+    state.running = false;
+    cancelAnimationFrame(state.raf);
+    els.train.textContent = "Train";
+    if (els.status.textContent === "Training…") els.status.textContent = "Paused · epoch " + state.epoch;
+  }
+
+  function resetAll(keepSeed) {
+    stopTraining();
+    if (!keepSeed) state.seed++;
+    state.params = initParams(31 + state.seed);
+    state.data = makeData();
+    state.history = [];
+    state.epoch = 0;
+    state.view = { min: 0, max: 100 };
+    var lr = currentLr();
+    setStats(lossOf(state.params, state.data), null);
+    els.status.textContent = "Not trained";
+    els.params.textContent = (H * 3 + 1) + " <small>w+b</small>";
+    els.epoch.textContent = "0";
+    redraw();
+  }
+
+  els.lr.addEventListener("input", function () {
+    var lr = currentLr();
+    els.lrOut.textContent = lr.toFixed(3);
+    els.lrNote.textContent = lr < 0.01 ? "Very slow" : lr < 0.03 ? "Slow, stable" : lr < 0.12 ? "Stable" : lr < 0.2 ? "Fast, watch it" : "Likely to diverge";
+  });
+  els.noise.addEventListener("input", function () {
+    els.noiseOut.textContent = parseFloat(els.noise.value).toFixed(2);
+    if (!state.running) resetAll(true);
+  });
+  els.dataset.addEventListener("change", function () { resetAll(true); });
+  els.train.addEventListener("click", startTraining);
+  els.step.addEventListener("click", function () {
+    stopTraining();
+    for (var i = 0; i < 10; i++) epochOnce();
+    var last = state.history[state.history.length - 1];
+    setStats(last.loss, last.grad);
+    if (state.epoch > state.view.max) { state.view.max = Math.max(100, state.epoch); state.view.min = 0; }
+    redraw();
+  });
+  els.reset.addEventListener("click", function () { resetAll(false); });
+  els.log.addEventListener("change", drawLoss);
+  els.sideToggle.addEventListener("click", function () {
+    var hidden = els.wrap.classList.toggle("side-hidden");
+    els.sideToggle.textContent = hidden ? "Open sidebar" : "Hide sidebar";
+    els.sideToggle.setAttribute("aria-expanded", String(!hidden));
+    redraw();
+  });
+
+  L.$("#zoom-in").addEventListener("click", function () { zoomView(0.65, 0.5); });
+  L.$("#zoom-out").addEventListener("click", function () { zoomView(1.55, 0.5); });
+  L.$("#zoom-reset").addEventListener("click", function () {
+    state.view = { min: 0, max: Math.max(100, state.epoch) };
+    drawLoss();
+  });
+
+  function zoomView(factor, centerFrac) {
+    var v = state.view;
+    var span = (v.max - v.min) * factor;
+    var center = v.min + (v.max - v.min) * centerFrac;
+    var minSpan = 5;
+    span = Math.max(minSpan, span);
+    state.view = { min: Math.max(0, center - span / 2), max: Math.max(minSpan, center + span / 2) };
+    drawLoss();
+  }
+
+  function chartPos(e) {
+    var rect = els.loss.getBoundingClientRect();
+    var pad = { l: 44, r: 12, t: 14, b: 24 };
+    var pw = rect.width - pad.l - pad.r;
+    var frac = L.clamp((e.clientX - rect.left - pad.l) / pw, 0, 1);
+    return { rect: rect, epoch: Math.round(state.view.min + frac * (state.view.max - state.view.min)) };
+  }
+
+  els.loss.addEventListener("wheel", function (e) {
+    if (!state.history.length) return;
+    e.preventDefault();
+    var pos = chartPos(e);
+    var frac = (pos.epoch - state.view.min) / (state.view.max - state.view.min);
+    zoomView(e.deltaY > 0 ? 1.3 : 0.75, L.clamp(frac, 0, 1));
+  }, { passive: false });
+
+  els.loss.addEventListener("pointerdown", function (e) {
+    els.loss.setPointerCapture(e.pointerId);
+    els.loss.classList.add("dragging");
+    state.dragging = { x: e.clientX, min: state.view.min, max: state.view.max };
+  });
+  els.loss.addEventListener("pointermove", function (e) {
+    if (state.dragging) {
+      var rect = els.loss.getBoundingClientRect();
+      var span = state.dragging.max - state.dragging.min;
+      var shift = (e.clientX - state.dragging.x) / rect.width * span;
+      state.view.min = Math.max(0, state.dragging.min - shift);
+      state.view.max = state.view.min + span;
+      drawLoss();
+      return;
+    }
+    var pos = chartPos(e);
+    var best = null;
+    state.history.forEach(function (p) { if (p.epoch === pos.epoch) best = p; });
+    if (best) {
+      state.hover = best;
+      els.tip.textContent = "epoch " + best.epoch + " · loss " + best.loss.toFixed(5);
+      els.tip.style.left = (e.clientX - pos.rect.left) + "px";
+      els.tip.style.top = (e.clientY - pos.rect.top) + "px";
+      els.tip.classList.add("show");
+      drawLoss();
+    } else {
+      state.hover = null;
+      els.tip.classList.remove("show");
+      drawLoss();
+    }
+  });
+  els.loss.addEventListener("pointerup", function () {
+    state.dragging = null;
+    els.loss.classList.remove("dragging");
+  });
+  els.loss.addEventListener("pointerleave", function () {
+    state.dragging = null;
+    els.loss.classList.remove("dragging");
+    state.hover = null;
+    els.tip.classList.remove("show");
+    drawLoss();
+  });
+  els.loss.addEventListener("dblclick", function () {
+    state.view = { min: 0, max: Math.max(100, state.epoch) };
+    drawLoss();
+  });
+  window.addEventListener("resize", L.debounce(redraw, 150));
+
+  els.lrOut.textContent = currentLr().toFixed(3);
+  els.noiseOut.textContent = parseFloat(els.noise.value).toFixed(2);
+  resetAll(true);
+})();
+</script>
+</body>
+</html>

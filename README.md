@@ -1,582 +1,487 @@
 # LLM From Zero to Hero
 
-**The hands-on curriculum for mastering Large Language Models — from absolute beginner to production-ready practitioner.**
+**A working curriculum for large language models: 21 notebooks, 10 live browser labs, a 3D build game, and 30 explained questions. Every concept is computed in front of you, not described in a slide.**
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
-[![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Live demo](https://img.shields.io/badge/live-demo-7c5cff?style=flat-square)](https://m0-ar.github.io/LLM-From-Zero-to-Hero/)
+[![Notebooks](https://img.shields.io/badge/notebooks-21-22d3ee?style=flat-square)](01-llm-basics/)
+[![Interactive labs](https://img.shields.io/badge/labs-10-22d3ee?style=flat-square)](demo/index.html)
+[![Questions](https://img.shields.io/badge/quiz-30_explained-22d3ee?style=flat-square)](demo/quiz.html)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![MIT License](https://img.shields.io/badge/license-MIT-3fb950?style=flat-square)](LICENSE)
 [![Notebook CI](https://github.com/M0-AR/LLM-From-Zero-to-Hero/actions/workflows/test-notebooks.yml/badge.svg)](https://github.com/M0-AR/LLM-From-Zero-to-Hero/actions/workflows/test-notebooks.yml)
+[![Release](https://img.shields.io/github/v/release/M0-AR/LLM-From-Zero-to-Hero?style=flat-square&color=7c5cff)](https://github.com/M0-AR/LLM-From-Zero-to-Hero/releases)
+
+[![Open the live showcase](assets/img/social-preview.png)](https://m0-ar.github.io/LLM-From-Zero-to-Hero/)
+
+**Live site:** https://m0-ar.github.io/LLM-From-Zero-to-Hero/ · **No install, no signup, no backend.**
 
 ---
 
-## Table of Contents
+## Table of contents
 
-- [What This Is](#what-this-is)
-- [What This Is NOT](#what-this-is-not)
-- [Prerequisites](#prerequisites)
-- [Quick Start](#quick-start)
-- [How This Beats the Old Approach](#how-this-beats-the-old-approach)
-- [Learning Path Overview](#learning-path-overview)
-- [Part 00: Foundations](#part-00-foundations)
-  - [00.1 Python for Machine Learning](#001-python-for-machine-learning)
-  - [00.2 Math Essentials for LLMs](#002-math-essentials-for-llms)
-  - [00.3 Foundations Exercises](#003-foundations-exercises)
-- [Part 01: LLM Basics & Architecture](#part-01-llm-basics--architecture)
-  - [01.1 Tokenization](#011-tokenization)
-  - [01.2 Embeddings](#012-embeddings)
-  - [01.3 Attention Mechanism](#013-attention-mechanism)
-  - [01.4 Transformer from Scratch](#014-transformer-from-scratch)
-  - [01.5 Decoding Strategies](#015-decoding-strategies)
-  - [01.6 LLM Architectures](#016-llm-architectures)
-- [Part 02: Building & Training LLMs](#part-02-building--training-llms)
-  - [02.1 Dataset Preparation](#021-dataset-preparation)
-  - [02.2 Fine-Tuning LLMs](#022-fine-tuning-llms)
-  - [02.3 Evaluating LLMs](#023-evaluating-llms)
-  - [02.4 Alignment: RLHF & DPO](#024-alignment-rlhf--dpo)
-  - [02.5 Quantization](#025-quantization)
-  - [02.6 LLM Evaluation & LLMOps](#026-llm-evaluation--llmops)
-- [Part 03: Production Applications](#part-03-production-applications)
-  - [03.1 Prompt Engineering](#031-prompt-engineering)
-  - [03.2 Vector Databases](#032-vector-databases)
-  - [03.3 RAG Pipeline](#033-rag-pipeline)
-  - [03.4 LLM Agents](#034-llm-agents)
-  - [03.5 Inference Optimization](#035-inference-optimization)
-- [Part 04: Portfolio Projects](#part-04-portfolio-projects)
-- [Project Structure](#project-structure)
-- [Weekly Schedule](#weekly-schedule)
-- [License & Contributing](#license--contributing)
+- [What this is](#what-this-is)
+- [The 30-second version](#the-30-second-version)
+- [Try it live](#try-it-live)
+- [Beginner Guide — Read this and you are a professional](#-beginner-guide--read-this-and-you-are-a-professional)
+- [What you get](#what-you-get)
+- [Who this is for](#who-this-is-for)
+- [Why this is different](#why-this-is-different)
+- [The honesty contract](#the-honesty-contract)
+- [Curriculum](#curriculum)
+- [The ten live labs](#the-ten-live-labs)
+- [The 3D build game](#the-3d-build-game)
+- [The quiz arena](#the-quiz-arena)
+- [Quick start](#quick-start)
+- [Repository map](#repository-map)
+- [Deploy it](#deploy-it)
+- [Releases and changelog](#releases-and-changelog)
+- [Contributing](#contributing)
+- [License](#license)
 
 ---
 
-## What This Is
+## What this is
 
-This repository is a **structured, hands-on curriculum** for learning Large Language Models (LLMs) from scratch. Unlike a link directory, this repo contains:
+Most material about large language models is either a slide deck or a 4,000-line script. This repository is the layer in between: small enough to hold in your head, faithful enough to debug against.
 
-- **Original Python notebooks** that teach every concept with working code
-- **Exercises and quizzes** at every level to reinforce learning
-- **Portfolio projects** with milestone checkpoints you can ship
-- **Prerequisite foundations** for absolute beginners (Python, math)
+You get four things that fit together:
 
-Each module builds on the previous. Start at `00-foundations` and progress sequentially.
+1. **A sequential notebook curriculum.** 21 notebooks, from Python and the math you actually need to attention, training, alignment, quantization, RAG, agents, and deployment. Written from scratch; no link-directory filler.
+2. **Ten live browser labs.** Real tokenization, real attention math, real gradients, real BM25, a real agent loop. They run on the CPU in your browser, with no server and no data leaving the page.
+3. **A 3D build game.** You wire a transformer from tokens to output, one connection at a time, while a narrator explains what each layer does.
+4. **A 30-question quiz with explanations.** Not a certificate. A self-check that tells you which idea you have not actually understood yet.
 
-## What This Is NOT
+The whole showcase — labs, game, quiz, this guide — is a static site. Open it from a fork, a file server, or GitHub Pages.
 
-- Not a list of links to other people's content (we have curated resources as *supplement*, not *substance*)
-- Not a book advertisement
-- Not shallow overviews — every concept has a corresponding notebook with code you can run
+## The 30-second version
 
-## Prerequisites
+If you read nothing else, read this.
 
-Zero. If you can install Python, you can start here. Part 00 teaches everything you need: Python basics, data handling, and essential math.
+- **A language model is a next-token probability machine.** It reads a sequence, assigns a score to every possible next token, and samples one. Repeat. That is the entire loop.
+- **Tokens** are subword chunks. "unbelievable" might be `un` + `bel` + `iev` + `able`. Models do arithmetic on token IDs, not letters.
+- **Embeddings** turn each token into a vector, so meaning becomes geometry: similar meanings point in similar directions.
+- **Attention** lets every token look at every other token and decide what to import. It is a weighted average, where the weights are learned.
+- **A transformer** is attention plus a small feed-forward network, wrapped in residual connections and normalization, stacked dozens of times.
+- **Training** is gradient descent on next-token prediction: nudge millions of weights so the correct next token gets a higher score.
+- **Decoding** is how you pick a token: greedy, temperature, top-k, top-p. This is why the same prompt can produce different answers.
+- **RAG** retrieves evidence first, then asks the model to answer with that evidence in the prompt. It reduces invention by changing what the model can see.
+- **An agent** is a model in a loop with tools: observe, think, act, observe again.
 
-## Quick Start
+The one-sentence takeaway: **an LLM is a learned probability distribution over the next token, and every product feature is a way of controlling what goes in and what comes out.**
+
+## Try it live
+
+[**Open the showcase**](https://m0-ar.github.io/LLM-From-Zero-to-Hero/) — the tab bar loads the real lab inside the page, one iframe at a time.
+
+<p align="center">
+  <a href="https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/tokenizer.html"><img src="assets/img/gifs/tokenizer.gif" width="32%" alt="Tokenizer lab: text split into tokens with real BPE merges"></a>
+  <a href="https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/attention.html"><img src="assets/img/gifs/attention.gif" width="32%" alt="Attention lab: attention weights across a sentence"></a>
+  <a href="https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/decoding.html"><img src="assets/img/gifs/decoding.gif" width="32%" alt="Decoding lab: sampling tokens with temperature, top-k, and top-p"></a>
+</p>
+
+| Lab | What you actually do | Open |
+|---|---|---|
+| **01 Tokenizer** | Train byte-pair encoding on a corpus, watch merges happen, compare tokens against characters and bytes | [Launch](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/tokenizer.html) |
+| **02 Embeddings** | Move through a 12-D semantic space, measure cosine similarity, solve analogies, inspect a PCA projection | [Launch](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/embeddings.html) |
+| **03 Attention** | Change the query token, switch heads, apply a causal mask, read the attention matrix and its entropy | [Launch](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/attention.html) |
+| **04 Transformer** | Walk a token through 15 stages: embedding, attention, residual, LayerNorm, GELU, output distribution | [Launch](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/transformer.html) |
+| **05 Decoding** | Sample the same prompt at different temperatures, top-k and top-p values, and watch the distribution change | [Launch](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/decoding.html) |
+| **06 Training** | Train a real 1→8→1 network with backpropagation, watch the loss fall, pan and zoom the loss curve | [Launch](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/training.html) |
+| **07 RAG Workbench** | Score a corpus with TF-IDF and BM25, inspect sentence-level retrieval, assemble a cited extractive answer | [Launch](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/rag.html) |
+| **08 Agent Loop** | Run a ReAct-style loop with real search, calculator, clock, and unit-conversion tools | [Launch](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/agents.html) |
+| **09 3D Game** | Wire 16 connections across four levels to build a transformer, answer the gate question, run inference | [Launch](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/game.html) |
+| **10 Quiz Arena** | Answer 30 questions across three levels; every answer comes with an explanation | [Launch](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/quiz.html) |
+
+Prefer a grid? [Browse all pages](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/index.html).
+
+---
+
+## 🎓 Beginner Guide — Read this and you are a professional
+
+**Read this and you are a professional.** That is a strong sentence, so here is exactly what it promises: after this guide and the first three labs, you will be able to explain how a modern language model works, from raw text to a deployed answer, without hand-waving. You will know more than most interview candidates.
+
+No math background is assumed. No code is required for this section. When you want the code, every idea links to a notebook and a lab.
+
+### The one mental model to keep
+
+A language model answers one question, over and over:
+
+> Given the text so far, how likely is each possible next token?
+
+Everything else is engineering around that question:
+
+- **Architecture** decides how the text so far is represented.
+- **Training** decides the probabilities.
+- **Decoding** decides how a token is chosen from those probabilities.
+- **Products** decide what text and tools go in, and what happens to the output.
+
+If you can hold that sentence, the rest of the field stops looking like magic.
+
+### The pipeline in six moves
+
+1. **Text becomes tokens.** A tokenizer splits the input into subword units and maps each to an integer. Common words are one token; rare words are several. ([Lab 01](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/tokenizer.html) · [notebook](01-llm-basics/tokenization.ipynb))
+2. **Tokens become vectors.** An embedding table turns each token ID into a list of numbers. Position information is added so the model knows order. ([Lab 02](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/embeddings.html) · [notebook](01-llm-basics/embeddings.ipynb))
+3. **Vectors exchange information.** In each attention layer, every token forms a query, a key, and a value. Queries are compared with keys, the scores are normalized with softmax, and the values are averaged with those weights. ([Lab 03](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/attention.html) · [notebook](01-llm-basics/attention.ipynb))
+4. **The representation is refined.** Attention output is added back to the stream (a residual connection), normalized, passed through a feed-forward network, and added back again. Stack this block and you have a transformer. ([Lab 04](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/transformer.html) · [notebook](01-llm-basics/transformer.ipynb))
+5. **A probability distribution comes out.** The final vector is projected onto the vocabulary. Softmax turns the scores into probabilities over the next token. ([Lab 05](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/decoding.html) · [notebook](01-llm-basics/decoding.ipynb))
+6. **A token is chosen, then the loop repeats.** Greedy picks the top token. Temperature rescales the distribution. Top-k and top-p cut off the tail. The chosen token is appended and the model runs again. ([notebook](01-llm-basics/decoding.ipynb))
+
+That is a complete forward pass. Training is the same pass with a twist: compare the predicted distribution with the correct next token, compute the loss, and use gradients to move every weight slightly in the helpful direction. ([Lab 06](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/training.html) · [notebook](02-training/finetuning.ipynb))
+
+### Ten ideas, in plain words
+
+| Idea | Plain-language meaning | Where to touch it |
+|---|---|---|
+| **Token** | The unit the model reads. Usually a word piece, not a word and not a character. | [Tokenizer lab](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/tokenizer.html) |
+| **Embedding** | A list of numbers representing meaning. Similar meanings end up close together. | [Embeddings lab](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/embeddings.html) |
+| **Attention** | A learned, weighted lookup: each token decides which other tokens matter right now. | [Attention lab](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/attention.html) |
+| **Head** | One attention pattern. Multiple heads can track different relationships at once. | [Attention lab, switch heads](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/attention.html) |
+| **Causal mask** | A rule that hides future tokens so the model cannot cheat during training. | [Attention lab, causal toggle](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/attention.html) |
+| **Residual connection** | Add the input back to the output so information and gradients can flow through deep stacks. | [Transformer lab](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/transformer.html) |
+| **Softmax** | Turns arbitrary scores into positive numbers that sum to one — a probability distribution. | [Transformer lab](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/transformer.html) |
+| **Loss** | One number measuring how wrong the predicted distribution was. Training tries to lower it. | [Training lab](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/training.html) |
+| **Fine-tuning** | Continue training a pretrained model on your data so its behavior fits your task. | [Fine-tuning notebook](02-training/finetuning.ipynb) |
+| **RAG** | Retrieve relevant text first, put it in the prompt, then answer from it. | [RAG lab](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/rag.html) |
+
+### Your first 90 minutes
+
+Do this in order. Do not install anything.
+
+1. **Minute 0–10 — Tokenizer.** Open the [Tokenizer lab](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/tokenizer.html). Paste a sentence you care about. Look at how many tokens it becomes. Try a rare word and a piece of code. Notice that the model never sees your letters.
+2. **Minute 10–20 — Embeddings.** Open the [Embeddings lab](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/embeddings.html). Find two words that are close and two that are far. Change one vector and watch similarity move.
+3. **Minute 20–35 — Attention.** Open the [Attention lab](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/attention.html). Click a token and read its row. Turn the causal mask on. Ask yourself: why must training hide the future?
+4. **Minute 35–50 — Transformer.** Open the [Transformer lab](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/transformer.html). Step through the 15 stages slowly. This is the whole model on one screen.
+5. **Minute 50–65 — Training.** Open the [Training lab](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/training.html). Press Train. Watch the loss fall. Then break it: raise the learning rate and watch it fail. That failure is the lesson.
+6. **Minute 65–80 — Decoding.** Open the [Decoding lab](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/decoding.html). Generate at low and high temperature. Predict which setting will repeat itself before you run it.
+7. **Minute 80–90 — Quiz.** Open the [Quiz Arena](https://m0-ar.github.io/LLM-From-Zero-to-Hero/demo/quiz.html). Take the beginner set. Read every explanation, including the ones you got right.
+
+### A twelve-day plan
+
+| Day | Focus | Deliverable |
+|---|---|---|
+| 1 | Tokens and embeddings | Explain why "strawberry" is hard to count letters in |
+| 2 | Attention | Draw the Q·K·V flow from memory |
+| 3 | Transformer block | Explain residual + LayerNorm + feed-forward |
+| 4 | Training | Explain loss, gradient, learning rate, overfitting |
+| 5 | Decoding | Explain temperature, top-k, top-p, and when each hurts |
+| 6 | Architectures | Compare encoder-only, decoder-only, encoder-decoder |
+| 7 | Fine-tuning | Explain LoRA and why it saves memory |
+| 8 | Evaluation | Explain perplexity, a golden set, and LLM-as-judge |
+| 9 | Quantization | Explain the quality/size/speed trade-off |
+| 10 | RAG | Explain retrieval, chunking, reranking, citations |
+| 11 | Agents | Explain ReAct, tool calls, and failure modes |
+| 12 | Deployment | Explain KV cache, batching, and what you would monitor |
+
+The notebooks for each day are listed in the [curriculum](#curriculum). The labs are linked above and run in the browser.
+
+### How to explain it out loud
+
+Interviewers rarely ask for a definition. They ask you to reason. Practice these five answers until they are boring:
+
+1. **"Why does attention beat an RNN?"** Because every token can reach every other token in one step, so long-range dependencies do not have to survive a chain of hidden states. It also parallelizes across positions during training.
+2. **"Why divide by the square root of the head dimension?"** Dot products grow with dimension, which pushes softmax into saturated regions with tiny gradients. Scaling keeps the scores in a usable range.
+3. **"Why does LoRA save memory?"** The base weights stay frozen; only two small low-rank matrices are trained. Optimizer state and gradients shrink dramatically, and the adapters are small enough to ship separately.
+4. **"Why does RAG reduce hallucination?"** It changes the evidence available at generation time. The model can still misread the evidence, so retrieval quality and citation checks matter, but it is no longer answering from memory alone.
+5. **"Why is temperature not a creativity knob?"** It rescales the same distribution. It changes how often low-probability tokens are chosen, not whether the model knows anything new. High temperature can make output worse, not more insightful.
+
+If you can give those five answers with an example from the labs, you will outperform most candidates who have only read summaries.
+
+### What this guide deliberately does not claim
+
+- The labs use small matrices and fixed weights so they run instantly. The **operations** are real; the **scale** is not.
+- The curriculum is a strong foundation, not a replacement for training a frontier model. You will not pretrain a GPT-4 competitor on a laptop.
+- The quiz is a self-check, not a certification. It has no proctoring and no credential.
+
+That boundary is the point. You should always know which part of a demo is the real mechanism and which part is there to keep the page fast. Every lab states its own boundary on the page.
+
+---
+
+## What you get
+
+| Asset | Count | Where |
+|---|---|---|
+| Sequential notebooks | **21** | `00-foundations` → `04-portfolio` |
+| Live browser labs | **10** | [`demo/`](demo/index.html) |
+| 3D build game | **1** | [`demo/game.html`](demo/game.html) |
+| Explained quiz questions | **30** | [`demo/quiz.html`](demo/quiz.html) |
+| Portfolio project briefs | **4** | [`04-portfolio/projects.md`](04-portfolio/projects.md) |
+| Deployment template | **1** | [`03-production/03_06_deployment`](03-production/03_06_deployment) |
+| License | **MIT** | [`LICENSE`](LICENSE) |
+
+The notebooks are original and runnable. The labs are static HTML, CSS, and JavaScript. The site has no backend, no analytics, and no accounts.
+
+## Who this is for
+
+- **Learners and career switchers.** You want a path that starts at "what is a vector" and ends with a deployed model and an agent. Every lab is a checkpoint you can explain out loud.
+- **Engineers.** You want original NumPy and PyTorch implementations, a FastAPI deployment template, and labs whose math you can inspect in the page source.
+- **Founders and product leads.** You need to explain what attention is, why RAG hallucinates less, and where cost comes from — without hand-waving in a board deck.
+- **Researchers and reviewers.** You want the simplifications disclosed per lab, not hidden. The operations are faithful; the dimensions are deliberately small.
+- **Teachers and workshop leads.** You need zero-install material you can project. Open a tab, ask the room to predict the next token, then change the temperature and let the argument start.
+- **Teams.** You want a forkable static site. Add your own corpus to the RAG workbench or point the agent loop at internal tools. MIT licensed.
+
+## Why this is different
+
+| Dimension | Typical link list | This repository |
+|---|---|---|
+| Substance | External links | 21 original notebooks with runnable code |
+| Demo | Screenshots or videos | 10 live labs computing in your browser |
+| Progression | Flat list | Sequential parts that build on each other |
+| Assessment | None | 30 explained questions + exercises with solutions |
+| Portfolio | Blog links | 4 project briefs with milestones |
+| Honesty | Unstated simplifications | Per-lab "what is real" contract |
+| Dependencies for the demo | Account, API key, GPU | None — static files, CPU only |
+
+## The honesty contract
+
+Every lab has a visible note that separates **computed for real** from **deliberately simplified**:
+
+| Lab | Computed for real | Deliberately simplified |
+|---|---|---|
+| Tokenizer | BPE training and encoding, merge order, token IDs | One built-in corpus, vocabulary capped for speed |
+| Embeddings | PCA, cosine similarity, analogy arithmetic | 36 hand-authored 12-D vectors, not a trained model |
+| Attention | Q·K·V projections, scaled dot products, softmax, causal mask, entropy | Tiny head dimension, fixed projection weights |
+| Transformer | LayerNorm, GELU, residuals, attention, softmax prediction | One block, one token path, small dimensions |
+| Decoding | Temperature, top-k, top-p, sampling, entropy | Bigram distribution instead of a full LM head |
+| Training | Forward pass, analytic gradients, gradient descent, loss history | 1→8→1 network, scalar regression task |
+| RAG | TF-IDF, BM25, sentence scoring, cited extractive answers | Small corpus, no neural reranker |
+| Agents | Observe → think → act loop with executing tools | Rule-based planner, not an LLM controller |
+| 3D game | WebGL rendering, raycast interaction, quiz gates | 16 illustrative connections, not a trained model |
+| Quiz | 30 questions, explanations, offline scoring | Self-check, not a certification |
+
+The full version lives on the [live page](https://m0-ar.github.io/LLM-From-Zero-to-Hero/#honest).
+
+---
+
+## Curriculum
+
+Start at Part 00 and move forward. Estimated times are for a focused beginner; experienced readers can skim.
+
+### Part 00 — Foundations (about 1 week)
+
+For absolute beginners: the Python and math actually used later, taught with LLM examples.
+
+| Notebook | What it covers | Time |
+|---|---|---|
+| [python_for_ml.ipynb](00-foundations/python_for_ml.ipynb) | Python basics, data structures, NumPy, Pandas, plotting | ~4 h |
+| [math_essentials.ipynb](00-foundations/math_essentials.ipynb) | Vectors, dot products, matrices, softmax, cross-entropy, gradients | ~3 h |
+| [exercises.ipynb](00-foundations/exercises/exercises.ipynb) | Graded exercises with [solutions](00-foundations/exercises/solutions/solutions.ipynb) | ~2 h |
+
+### Part 01 — LLM basics (about 2 weeks)
+
+The core theory, built from scratch.
+
+| Notebook | What you build | Time |
+|---|---|---|
+| [tokenization.ipynb](01-llm-basics/tokenization.ipynb) | A byte-pair encoder; compare it with a production tokenizer | ~2 h |
+| [embeddings.ipynb](01-llm-basics/embeddings.ipynb) | Token and positional embeddings; cosine similarity; PCA view | ~2 h |
+| [attention.ipynb](01-llm-basics/attention.ipynb) | Scaled dot-product and multi-head attention from scratch | ~3 h |
+| [transformer.ipynb](01-llm-basics/transformer.ipynb) | A small transformer encoder-decoder in NumPy | ~4 h |
+| [decoding.ipynb](01-llm-basics/decoding.ipynb) | Greedy, beam, top-k, top-p, temperature | ~2 h |
+| [architectures.ipynb](01-llm-basics/architectures.ipynb) | Encoder-only, decoder-only, encoder-decoder, modern variants | ~2 h |
+
+### Part 02 — Training (about 3 weeks)
+
+Turn a pretrained model into one that fits your task.
+
+| Notebook | What you build | Time |
+|---|---|---|
+| [dataset_prep.ipynb](02-training/dataset_prep.ipynb) | Instruction datasets: formats, filtering, deduplication | ~3 h |
+| [finetuning.ipynb](02-training/finetuning.ipynb) | Full fine-tuning, LoRA, QLoRA, a working training loop | ~4 h (GPU suggested) |
+| [evaluation.ipynb](02-training/evaluation.ipynb) | Perplexity, benchmarks, LLM-as-judge, evaluation pipelines | ~3 h |
+| [alignment.ipynb](02-training/alignment.ipynb) | RLHF, reward modeling, DPO with TRL | ~3 h |
+| [quantization.ipynb](02-training/quantization.ipynb) | PTQ, GPTQ, AWQ, GGUF, QAT; measure size vs quality | ~2 h |
+
+### Part 03 — Production (about 3 weeks)
+
+Ship an application, not just a model.
+
+| Notebook | What you build | Time |
+|---|---|---|
+| [prompt_engineering.ipynb](03-production/prompt_engineering.ipynb) | Zero-shot, few-shot, chain-of-thought, structured output | ~2 h |
+| [vector_databases.ipynb](03-production/vector_databases.ipynb) | ANN search from scratch, then FAISS semantic search | ~3 h |
+| [rag_pipeline.ipynb](03-production/rag_pipeline.ipynb) | Chunking, hybrid search, reranking, a cited RAG chatbot | ~4 h |
+| [agents.ipynb](03-production/agents.ipynb) | Tool definitions, ReAct, multi-step reasoning, failure modes | ~3 h |
+| [inference_optimization.ipynb](03-production/inference_optimization.ipynb) | KV cache, speculative decoding, batching, FlashAttention | ~3 h |
+| [llmops_evaluation.ipynb](extras/llmops_evaluation.ipynb) | Golden datasets, monitoring, A/B tests, CI for LLM behavior | ~2 h |
+
+### Part 04 — Portfolio (about 3 weeks)
+
+Four project briefs with milestones. Each one is designed to be shown in an interview.
+
+| Project | What it demonstrates |
+|---|---|
+| **Custom chatbot** | RAG, prompt engineering, streaming, memory |
+| **RAG search engine** | Embeddings, vector database, reranking, citations |
+| **LLM agent** | ReAct, function calling, tool design, failure handling |
+| **Fine-tune your own** | LoRA, evaluation, quantization, model card |
+
+Full briefs: [`04-portfolio/projects.md`](04-portfolio/projects.md).
+
+## The ten live labs
+
+The labs are the fastest way to build intuition because you change one variable and watch the output move. All ten run offline, on the CPU, in a static page.
+
+| # | Lab | Real computation | You control |
+|---|---|---|---|
+| 01 | [Tokenizer](demo/tokenizer.html) | BPE training and encoding | Corpus, presets, merges |
+| 02 | [Embeddings](demo/embeddings.html) | PCA, cosine similarity, analogies | Vectors, query, analogy |
+| 03 | [Attention](demo/attention.html) | Q·K·V, softmax, causal mask, entropy | Query token, head, mask |
+| 04 | [Transformer](demo/transformer.html) | LayerNorm, GELU, residuals, softmax | Sentence, stage, token |
+| 05 | [Decoding](demo/decoding.html) | Temperature, top-k, top-p, sampling | Prompt, temperature, k, p |
+| 06 | [Training](demo/training.html) | Backpropagation, gradient descent | Learning rate, data, steps |
+| 07 | [RAG Workbench](demo/rag.html) | TF-IDF, BM25, sentence ranking, citations | Query, retrieval method, corpus |
+| 08 | [Agent Loop](demo/agents.html) | Observe-think-act loop, tool execution | Task, tool approval steps |
+| 09 | [3D Game](demo/game.html) | WebGL, raycasting, quiz gates | Connections, levels, inference |
+| 10 | [Quiz Arena](demo/quiz.html) | 30 questions, offline scoring | Level, answers, review |
+
+### How the live showcase works
+
+`preview.html` is a tab interface, not a video. Each tab loads the real page into an iframe **only when selected**. Keyboard users can move with `Left`, `Right`, `Home`, and `End`. If a browser blocks iframes, the poster and "Open full screen" link still get you there.
+
+There is no analytics, no cookie banner, and no external service. Text you type stays in the page.
+
+## The 3D build game
+
+[`demo/game.html`](demo/game.html) is a four-level build game. You wire tokens into an embedding layer, embeddings into attention, attention into a feed-forward block, and the output into a prediction. Each level ends with a concept question. The narration explains what the connection you just made actually does.
+
+It is a teaching model, not a trained network: 16 connections and illustrative weights. The rendering, raycast interaction, and quiz gates are real.
+
+## The quiz arena
+
+[`demo/quiz.html`](demo/quiz.html) contains 30 questions at three levels. Every answer — right or wrong — comes with an explanation. The beginner set covers definitions and tokenization; intermediate covers training and evaluation; advanced covers RoPE, KV cache, and quantization trade-offs.
+
+The sampler on the live page draws five questions from the same bank. Use it as a warm-up before an interview, or as a review after Part 02.
+
+---
+
+## Quick start
+
+### Run the live site (zero install)
 
 ```bash
-# Clone the repo
-git clone https://github.com/M0-AR/LLM-From-Zero-to-Hero
+git clone https://github.com/M0-AR/LLM-From-Zero-to-Hero.git
 cd LLM-From-Zero-to-Hero
-
-# Create and activate environment
-python3 -m venv venv
-source venv/bin/activate  # or venv\Scripts\activate on Windows
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Launch Jupyter
-jupyter notebook
+python3 -m http.server 8000
+# open http://localhost:8000/preview.html
 ```
 
-> Some notebooks (fine-tuning, evaluation) benefit from a GPU. You can run them in Google Colab or on a machine with CUDA. The notebooks detect GPU availability automatically.
+Any static server works. The site has no build step.
 
----
+### Run the notebooks
 
-## How This Beats the Old Approach
+```bash
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+jupyter lab
+```
 
-| Dimension | Old repos (link directories) | This repo |
-|-----------|------------------------------|-----------|
-| Content | 100+ external links | Original code + notebooks |
-| Learn by doing | Maybe 1-2 linked Colabs | Built-in exercises per module |
-| Progression | Flat list of links | Sequential, builds on prior |
-| Portfolio | 2 links to blog posts | 4 project templates with TODOs |
-| Code | None | Run locally, modify, experiment |
-| License | None (unusable) | MIT (free to use, share, fork) |
-| Prerequisites | Assumed Python knowledge | Part 00 teaches from scratch |
-| Self-promotion | 10+ links to author's products | Zero self-promotion |
+Then open `00-foundations/python_for_ml.ipynb` and work forward. Some Part 02 notebooks benefit from a GPU; they detect CUDA automatically and fall back to CPU. Free Colab is enough for the small-model examples.
 
----
+### Run the deployment template
 
-## Learning Path Overview
+The FastAPI template in [`03-production/03_06_deployment`](03-production/03_06_deployment) turns a model into an HTTP service:
 
-| Part | Description | Level | Time |
-|------|-------------|-------|------|
-| [00-foundations](00-foundations/) | Python, math, data basics | Absolute beginner | Week 1 |
-| [01-llm-basics](01-llm-basics/) | Tokenization, attention, transformers | Beginner | Weeks 2-3 |
-| [02-training](02-training/) | Fine-tuning, evaluation, quantization | Intermediate | Weeks 4-6 |
-| [03-production](03-production/) | RAG, agents, deployment, MCP | Advanced | Weeks 7-9 |
-| [04-portfolio](04-portfolio/) | Capstone projects with milestones | All levels | Weeks 10-12 |
+```bash
+cd 03-production/03_06_deployment
+pip install -r requirements.txt
+uvicorn app:app --reload
+```
 
----
+A `Dockerfile` and deployment notes are in the same directory.
 
-## Part 00: Foundations
+### Troubleshooting
 
-**Goal**: Write Python, understand essential math, and handle data — no prior experience required.
+| Problem | Fix |
+|---|---|
+| `python3` missing | Install Python 3.10 or newer |
+| Notebook kernel dies on Part 02 | Use a GPU runtime or a smaller model |
+| Port 8000 already in use | `python3 -m http.server 8080` |
+| Lab page blank in an embedded viewer | Open the lab full screen; some viewers block iframes |
+| `faiss-cpu` install fails | Use Python 3.10–3.12, or a Conda environment |
 
-This part is designed for absolute beginners. If you already know Python and basic linear algebra, you can skim or skip it. But if you're new to programming or machine learning, this part will give you everything you need to succeed in the rest of the curriculum.
-
-**Estimated time**: 1 week (casual) or 3-4 days (intensive).
-
----
-
-### 00.1 Python for Machine Learning
-
-**Notebook**: `00-foundations/python_for_ml.ipynb`
-
-Teaches exactly the Python you need to understand and build LLMs, assuming no prior Python experience. Covers:
-
-- **Python basics**: variables, data types, conditionals, loops, functions, list comprehensions
-- **Data structures**: lists, dicts, sets, tuples — when and why to use each
-- **NumPy**: arrays, broadcasting, matrix operations — the numerical foundation of every ML library
-- **Pandas**: DataFrames, loading data, filtering, grouping — essential for dataset preparation
-- **Visualization**: basic plotting with matplotlib to understand data distributions
-
-Every concept is taught with LLM-relevant examples. You'll manipulate token sequences, build mini-embeddings, and think in vectors from day one.
-
-**Estimated time**: ~4 hours.
-
----
-
-### 00.2 Math Essentials for LLMs
-
-**Notebook**: `00-foundations/math_essentials.ipynb`
-
-Covers the specific math needed to understand transformers and LLMs — no more, no less. Teaches each concept with code, not just formulas:
-
-- **Vectors and dot products**: the fundamental operation behind attention scores — you'll compute attention weights by hand in NumPy
-- **Matrices and matrix multiplication**: how transformer layers transform representations — you'll implement a linear layer from scratch
-- **Probability basics**: softmax, probability distributions, cross-entropy loss — the math LLMs use to decide which token to generate
-- **Calculus intuition**: gradients and why they matter for training — visual explanations without the epsilon-delta proofs
-
-**Prerequisite**: `python_for_ml.ipynb`
-
-**Estimated time**: ~3 hours.
-
----
-
-### 00.3 Foundations Exercises
-
-**Notebook**: `00-foundations/exercises/exercises.ipynb`
-
-A set of exercises to test your understanding of the foundations material before moving on:
-
-- **Word frequency counter**: tokenize text and count frequencies
-- **Matrix operations**: transpose, row-wise softmax, sum of elements
-- **Vector arithmetic**: combining embeddings with arithmetic operations
-
-Solutions are provided in `00-foundations/exercises/solutions/`. Attempt each exercise before looking at the solution.
-
----
-
-## Part 01: LLM Basics & Architecture
-
-**Goal**: Understand how LLMs work internally — tokenization, attention, transformers — by building simplified versions from scratch.
-
-This is the core theory section. By the end of this part, you'll understand exactly what happens when you type a prompt into ChatGPT: text gets tokenized, converted to embeddings, processed through transformer layers with self-attention, and decoded into a response one token at a time.
-
-**Estimated time**: 2 weeks (casual) or 1 week (intensive).
-
----
-
-### 01.1 Tokenization
-
-**Notebook**: `01-llm-basics/tokenization.ipynb`
-
-LLMs don't see words or characters — they see **tokens**. Tokenization is the first step in any LLM pipeline, converting raw text into integer IDs the model can process.
-
-This notebook teaches:
-- Why tokenization matters: vocabulary size, unknown words, and the tradeoffs
-- **Byte-Pair Encoding (BPE)**: the algorithm behind GPT, LLaMA, and most modern LLMs — you'll build it from scratch
-- How GPT-2/GPT-4 tokenizers work under the hood
-- Visualizing how different text gets tokenized and why it matters for model behavior
-
-You'll implement a BPE tokenizer yourself, then compare it with HuggingFace's GPT-2 tokenizer to see how your version stacks up against production.
-
-**Estimated time**: ~2 hours.
-
----
-
-### 01.2 Embeddings
-
-**Notebook**: `01-llm-basics/embeddings.ipynb`
-
-Once text is tokenized, each token needs to be converted into a dense vector representation — an **embedding** — that captures its meaning. This notebook covers 2025/2026 best practices for embeddings:
-
-- **Token embeddings**: mapping tokens to vectors (trainable lookup tables)
-- **Positional embeddings**: how the model knows word order (sinusoidal vs learned)
-- **Contextual embeddings**: how BERT produces different embeddings for the same word in different contexts
-- **Cosine similarity**: measuring semantic similarity between embeddings
-- **PCA visualization**: reducing high-dimensional embeddings to 2D for visualization
-
-You'll use `bert-base-uncased` to generate embeddings for real sentences and visualize the embedding space.
-
----
-
-### 01.3 Attention Mechanism
-
-**Notebook**: `01-llm-basics/attention.ipynb`
-
-The **attention mechanism** is the single idea that replaced RNNs and enabled modern LLMs. It lets each token "look at" every other token in the sequence, regardless of distance.
-
-This notebook teaches:
-- **Scaled dot-product attention**: the core operation — you'll build it from scratch
-- **Multi-head attention**: why multiple attention heads are better than one
-- **Causal (masked) attention**: how decoder-only models prevent looking at future tokens
-- **Visualizing attention patterns**: understanding what models actually pay attention to
-
-You'll build attention from scratch in NumPy/PyTorch, then use a real model to visualize attention patterns.
-
-**Estimated time**: ~3 hours.
-
----
-
-### 01.4 Transformer from Scratch
-
-**Notebook**: `01-llm-basics/transformer.ipynb`
-
-The **Transformer** (Vaswani et al. 2017) is the foundation of GPT, BERT, T5, LLaMA, and every modern LLM. In this notebook, you'll build a simplified transformer encoder-decoder in pure NumPy.
-
-- **Positional encoding**: adding position information to token embeddings
-- **Transformer blocks**: multi-head attention + feed-forward network + residual connections + layer norm
-- **Encoder stack**: processing input sequences bidirectionally
-- **Decoder stack**: generating output sequences causally
-- **Mini language model**: combining everything into a tiny transformer that can generate text
-
-By the end, you'll have a working (if simple) transformer that can generate text, and you'll understand every line of code in it.
-
-**Estimated time**: ~4 hours.
-
----
-
-### 01.5 Decoding Strategies
-
-**Notebook**: `01-llm-basics/decoding.ipynb`
-
-Once a transformer is trained, how does it choose which token to output next? This notebook covers decoding strategies from greedy to advanced sampling:
-
-- **Greedy decoding**: always pick the most probable next token (fast but repetitive)
-- **Beam search**: keep multiple candidates and choose the best overall sequence
-- **Top-k sampling**: sample only from the k most probable tokens (adds diversity)
-- **Top-p (nucleus) sampling**: sample from the smallest set of tokens whose cumulative probability exceeds p
-- **Temperature scaling**: controlling the "sharpness" of the probability distribution
-- **Combining strategies**: how production systems mix techniques for best results
-
-You'll experiment with GPT-2 via HuggingFace pipelines and see how each strategy affects output quality.
-
----
-
-### 01.6 LLM Architectures
-
-**Notebook**: `01-llm-basics/architectures.ipynb`
-
-Not all LLMs are the same. This notebook compares the three major architecture families and modern variants:
-
-- **Encoder-only (BERT-style)**: bidirectional attention, great for understanding tasks
-- **Decoder-only (GPT-style)**: causal attention, great for generation — the dominant architecture in 2025/2026
-- **Encoder-decoder (T5-style)**: cross-attention between encoder and decoder, great for translation
-- **Modern architectures**: LLaMA (RMS norm, SwiGLU, RoPE), Mistral (sliding window attention, grouped query attention), Mamba (state space models as an alternative to attention)
-
-You'll use HuggingFace pipelines to compare each architecture on the same tasks and understand when to use each.
-
----
-
-## Part 02: Building & Training LLMs
-
-**Goal**: Fine-tune, evaluate, align, and optimize LLMs for specific tasks.
-
-This part bridges theory and practice. You'll learn to prepare data, fine-tune models efficiently (LoRA, QLoRA), evaluate them properly, align them with human preferences, compress them with quantization, and monitor them in production.
-
-**Estimated time**: 3 weeks (casual) or 2 weeks (intensive).
-
----
-
-### 02.1 Dataset Preparation
-
-**Notebook**: `02-training/dataset_prep.ipynb`
-
-Data quality is the single most important factor in LLM performance. This notebook teaches how to prepare, filter, and format training data for fine-tuning:
-
-- **Instruction data formats**: ChatML, ShareGPT, Alpaca format — how to structure conversations
-- **Data quality filtering**: deduplication, perplexity filtering, heuristic cleaning
-- **Creating instruction datasets**: generating high-quality instruction-output pairs
-- **Working with HuggingFace datasets**: loading, filtering, splitting, and streaming datasets at scale
-
-You'll prepare a real instruction dataset suitable for fine-tuning a model in the next module.
-
----
-
-### 02.2 Fine-Tuning LLMs
-
-**Notebook**: `02-training/finetuning.ipynb`
-
-Fine-tuning adapts a pre-trained LLM to a specific task or domain without training from scratch (which costs millions). This notebook covers the full fine-tuning pipeline:
-
-- **Full fine-tuning**: updating all parameters (compute-intensive, best quality)
-- **LoRA (Low-Rank Adaptation)**: training small adapter matrices instead of the full model — the standard approach in 2025/2026
-- **QLoRA**: LoRA + 4-bit quantization — fine-tune a 70B model on a single GPU
-- **Building a training pipeline**: tokenization, data collation, training loop, gradient accumulation, mixed precision
-- **Saving and loading adapters**: PEFT-compatible checkpointing
-
-**GPU recommended** (Colab free tier works for small models). You'll fine-tune a model on your custom instruction dataset.
-
-**Estimated time**: ~4 hours on GPU.
-
----
-
-### 02.3 Evaluating LLMs
-
-**Notebook**: `02-training/evaluation.ipynb`
-
-How do you know if your model is actually good? This notebook covers evaluation at every level:
-
-- **Perplexity**: the intrinsic metric — measures how "surprised" the model is by test data
-- **Standard benchmarks**: MMLU (knowledge), HellaSwag (commonsense reasoning), HumanEval (code)
-- **LLM-as-judge**: using a stronger LLM to evaluate a weaker one
-- **RAG evaluation**: RAGAS metrics (faithfulness, answer relevance, context precision)
-- **Building evaluation pipelines**: automated, repeatable evaluation workflows
-
-You'll build a complete evaluation pipeline and benchmark a fine-tuned model.
-
-**Estimated time**: ~3 hours.
-
----
-
-### 02.4 Alignment: RLHF & DPO
-
-**Notebook**: `02-training/alignment.ipynb`
-
-Making LLMs behave according to human values and preferences is one of the most important challenges in modern AI. This notebook covers 2025/2026 state-of-the-art alignment techniques:
-
-- **Why alignment matters**: the helpful, honest, harmless (HHH) framework
-- **RLHF (Reinforcement Learning from Human Feedback)**: the original ChatGPT approach — reward modeling + PPO
-- **DPO (Direct Preference Optimization)**: the modern approach — directly optimize preferences without a separate reward model
-- **Reward modeling**: training a model to predict human preferences
-- **Practical implementation with TRL**: using HuggingFace's Transformer Reinforcement Learning library
-
-You'll implement DPO on a small model and see how preference data changes model behavior.
-
----
-
-### 02.5 Quantization
-
-**Notebook**: `02-training/quantization.ipynb`
-
-Quantization reduces model size and speeds up inference by representing weights in lower precision (8-bit or 4-bit instead of 32-bit). This notebook covers all major quantization techniques:
-
-- **Why quantization matters**: memory math — how a 70B model goes from 140GB to 35GB
-- **Post-Training Quantization (PTQ)**: simple weight quantization
-- **GPTQ**: fast GPU-friendly quantization using approximate second-order information
-- **AWQ (Activation-Aware Weight Quantization)**: considering activations during quantization
-- **GGUF/GGML**: CPU-friendly quantization format from llama.cpp
-- **Quantization-Aware Training (QAT)**: training with simulated quantization for best quality
-- **Hands-on**: quantize a real model and measure size vs quality tradeoffs
-
-You'll quantize a model and benchmark the speed/quality tradeoffs yourself.
-
-**Estimated time**: ~2 hours.
-
----
-
-### 02.6 LLM Evaluation & LLMOps
-
-**Notebook**: `extras/llmops_evaluation.ipynb`
-
-Systematic evaluation and monitoring of LLM applications in production:
-
-- **Evaluation frameworks**: RAGAS, LLM-as-judge, custom metrics
-- **Golden datasets**: building regression test suites for LLM behavior
-- **Production monitoring**: tracking response quality, latency, cost, and drift over time
-- **A/B testing**: canary deployments and gradual rollouts
-- **CI/CD for LLMs**: automated test pipelines that run on every change
-
-Includes a hands-on example building a golden dataset and evaluating a mock LLM against it.
-
----
-
-## Part 03: Production Applications
-
-**Goal**: Build production-grade LLM applications — prompt engineering, RAG, agents, and deployed systems.
-
-This part moves from model building to application development. You'll learn to engineer prompts, build vector search, create RAG systems, develop agents that use tools, and optimize inference for production.
-
-**Estimated time**: 3 weeks (casual) or 2 weeks (intensive).
-
----
-
-### 03.1 Prompt Engineering
-
-**Notebook**: `03-production/prompt_engineering.ipynb`
-
-A comprehensive guide to crafting effective prompts for LLMs using 2025/2026 best practices:
-
-- **Zero-shot prompting**: the simplest form — just describe what you want
-- **Few-shot prompting**: providing examples in the prompt to guide behavior
-- **Chain-of-thought (CoT) prompting**: making the model "show its work" for reasoning tasks
-- **Temperature, top-k, top-p**: how each parameter affects output quality and diversity
-- **Structured output generation**: getting JSON, lists, and formatted output
-- **System prompts vs user prompts**: the distinction in chat models
-- **Best practices and common pitfalls**: what works and what doesn't in production
-
-You'll experiment with GPT-2 and practice every prompting technique.
-
----
-
-### 03.2 Vector Databases
-
-**Notebook**: `03-production/vector_databases.ipynb`
-
-Vector databases store and search embedding vectors efficiently — they're the backbone of RAG and semantic search:
-
-- **What vector databases are**: how they differ from traditional databases
-- **Cosine similarity and nearest neighbor search**: the math of finding similar vectors
-- **Approximate Nearest Neighbor (ANN)**: HNSW, IVF, product quantization — the algorithms that make vector search fast at scale
-- **Building a vector store from scratch**: implementing a simple but functional vector index
-- **Using FAISS**: Facebook's industry-standard vector search library for production use
-
-You'll generate embeddings with BERT, index them with FAISS, and build a semantic search engine.
-
----
-
-### 03.3 RAG Pipeline
-
-**Notebook**: `03-production/rag_pipeline.ipynb`
-
-Retrieval-Augmented Generation (RAG) is the standard architecture for production LLM applications. It lets LLMs answer questions using your own data, overcoming the model's training data cutoff:
-
-- **Document ingestion**: loading and chunking documents (PDF, web pages, markdown, etc.)
-- **Embedding generation**: converting chunks to vector embeddings
-- **Vector storage (FAISS)**: indexing embeddings for fast retrieval
-- **Hybrid search**: combining vector similarity with keyword search (BM25) for better results
-- **Cross-encoder reranking**: using a more expensive model to re-rank the top results
-- **Generation with context**: feeding retrieved documents into the LLM's context window
-- **Complete RAG chatbot**: a full working implementation
-
-You'll build a complete RAG chatbot that answers questions from a custom document collection.
-
-**Dependencies**: `sentence-transformers`, `faiss-cpu`
-
----
-
-### 03.4 LLM Agents
-
-**Notebook**: `03-production/agents.ipynb`
-
-Agents are LLMs that can use tools, make decisions, and take actions — instead of just generating text, an agent can search the web, do calculations, query databases, and call APIs:
-
-- **Tool-use framework**: defining tools as functions an LLM can call
-- **ReAct (Reasoning + Acting)**: the pattern that combines reasoning traces with actions
-- **Using a real LLM**: hooking up a local or API-based model to the agent framework
-- **Multi-step reasoning**: how agents handle tasks that require multiple steps
-- **Observation feedback**: incorporating tool outputs into the next reasoning step
-- **Limitations and failure modes**: when agents fail and how to handle it
-
-You'll build an agent from scratch, then extend it with custom tools.
-
----
-
-### 03.5 Inference Optimization
-
-**Notebook**: `03-production/inference_optimization.ipynb`
-
-Making LLM inference faster and more efficient is critical for production deployment. This notebook covers 2025/2026 state-of-the-art techniques:
-
-- **KV cache**: how autoregressive generation caches key/value tensors to avoid recomputation
-- **Speculative decoding**: using a smaller "draft" model to propose tokens that a larger model verifies in parallel
-- **Quantization for inference**: applying 8-bit and 4-bit quantization to speed up generation
-- **Batch inference**: processing multiple prompts simultaneously for higher throughput
-- **FlashAttention**: more memory-efficient attention computation
-
-You'll implement a KV cache and speculative decoding with GPT-2, then benchmark the speed gains.
-
----
-
-## Part 04: Portfolio Projects
-
-**Goal**: Build 4 production-ready projects for your GitHub portfolio.
-
-Each project has a spec in the project directory, milestone checkpoints with tests, and a deployment guide.
-
-| Project | Description | Key Techniques |
-|---------|-------------|----------------|
-| **Custom Chatbot** | Domain-specific chatbot with memory | RAG, prompt engineering, streaming |
-| **RAG Search Engine** | Semantic search over your documents | Embeddings, vector DB, re-ranking |
-| **LLM Agent** | Autonomous agent with tool use | ReAct, function calling, multi-agent |
-| **Fine-Tune Your Own** | Custom model for a specific task | LoRA, evaluation, quantization |
-
-See `04-portfolio/projects.md` for full details.
-
----
-
-## Project Structure
+## Repository map
 
 ```
 LLM-From-Zero-to-Hero/
-├── 00-foundations/              # Prerequisites (Python, math)
-│   ├── python_for_ml.ipynb
-│   ├── math_essentials.ipynb
-│   └── exercises/
-├── 01-llm-basics/               # Core LLM theory + code
-│   ├── tokenization.ipynb
-│   ├── embeddings.ipynb
-│   ├── attention.ipynb
-│   ├── decoding.ipynb
-│   ├── transformer.ipynb
-│   ├── architectures.ipynb
-│   └── quizzes/
-├── 02-training/                 # Fine-tuning, alignment, quantization
-│   ├── dataset_prep.ipynb
-│   ├── finetuning.ipynb
-│   ├── evaluation.ipynb
-│   ├── alignment.ipynb
-│   └── quantization.ipynb
-├── 03-production/               # RAG, agents, deployment
-│   ├── prompt_engineering.ipynb
-│   ├── vector_databases.ipynb
-│   ├── rag_pipeline.ipynb
-│   ├── agents.ipynb
-│   ├── inference_optimization.ipynb
-│   └── deployment/
-├── 04-portfolio/                # Capstone projects
-│   └── projects.md
-├── extras/                      # Supplementary guides (LLMOps, security, MCP)
-├── .github/workflows/           # CI (notebook testing)
-├── requirements.txt             # Core dependencies
-├── LICENSE                      # MIT
-├── CONTRIBUTING.md              # How to contribute
-└── ROADMAP.md                   # Full curriculum plan (8-12 weeks)
+├── preview.html                 # Live showcase: labs, hero, quiz, FAQ
+├── index.html                   # Redirect to preview.html
+├── assets/                      # Site CSS, JS, images, GIFs, poster art
+├── demo/                        # Ten live labs + gallery (static, no backend)
+│   ├── tokenizer.html           # 01 real BPE
+│   ├── embeddings.html          # 02 PCA / cosine / analogies
+│   ├── attention.html           # 03 Q·K·V, heads, causal mask
+│   ├── transformer.html         # 04 stage-by-stage forward pass
+│   ├── decoding.html            # 05 sampling controls
+│   ├── training.html            # 06 real gradients
+│   ├── rag.html                 # 07 TF-IDF / BM25 workbench
+│   ├── agents.html              # 08 ReAct loop with tools
+│   ├── game.html                # 09 3D build game
+│   ├── quiz.html                # 10 30-question arena
+│   └── assets/                  # Shared lab CSS, JS, question bank
+├── 00-foundations/              # Python, math, exercises + solutions
+├── 01-llm-basics/               # Tokenization → architectures
+├── 02-training/                 # Data, fine-tuning, evaluation, alignment, quantization
+├── 03-production/               # Prompting, vector DBs, RAG, agents, inference, deployment
+├── 04-portfolio/                # Four project briefs
+├── extras/                      # LLMOps and evaluation
+├── docs/                        # Facilitator guide and architecture notes
+├── .github/workflows/           # Notebook CI, release, container image
+├── requirements.txt
+├── ROADMAP.md
+├── SETUP.md
+├── CONTRIBUTING.md
+├── CHANGELOG.md
+└── LICENSE
 ```
 
+## Deploy it
+
+### This repository
+
+The live site deploys from the `main` branch root through GitHub Pages. There is no build step and no Actions minutes used for deployment. `.nojekyll` tells Pages to serve the files as-is.
+
+### Your own fork
+
+1. Fork the repository.
+2. Open **Settings → Pages**.
+3. Set **Source** to **Deploy from a branch**, branch `main`, folder `/ (root)`.
+4. Open `https://<user>.github.io/LLM-From-Zero-to-Hero/`.
+
+The root `index.html` redirects to `preview.html`, so the short URL works.
+
+### Container image
+
+A release also publishes an nginx image that serves the static site:
+
+```bash
+docker run --rm -p 8080:80 ghcr.io/m0-ar/llm-from-zero-to-hero:latest
+# open http://localhost:8080
+```
+
+### Other hosts
+
+Netlify, Cloudflare Pages, Vercel, and S3 all work unchanged: publish the repository root as a static site. Keep `.nojekyll` for Pages; it is harmless elsewhere.
+
+## Releases and changelog
+
+Releases are tagged and listed on the [Releases page](https://github.com/M0-AR/LLM-From-Zero-to-Hero/releases). The history, including what changed in each version, is in [`CHANGELOG.md`](CHANGELOG.md). The project follows semantic versioning for the site and curriculum.
+
+## Contributing
+
+Contributions are welcome: typo fixes, clearer explanations, new exercises, new labs, bug reports. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) first.
+
+Two practical rules:
+
+- Notebooks must parse cleanly and run where their dependencies are available; CI validates every notebook file on each change.
+- Labs must stay backend-free and must state what is real versus simplified.
+
+Open an issue with the template that fits, or start a discussion if you are unsure.
+
+## License
+
+MIT. Use it, fork it, teach with it, ship it. See [`LICENSE`](LICENSE).
+
 ---
 
-## Weekly Schedule
-
-| Week | Part | Focus |
-|------|------|-------|
-| 1 | 00 | Foundations |
-| 2 | 01 | Tokenization, embeddings, attention |
-| 3 | 01 | Transformers, decoding, architectures |
-| 4 | 02 | Datasets, fine-tuning |
-| 5 | 02 | Evaluation, alignment |
-| 6 | 02 | Quantization |
-| 7 | 03 | Prompt engineering, vector DB |
-| 8 | 03 | RAG, agents |
-| 9 | 03 | Deployment, security, MCP |
-| 10 | 04 | Project 1 (Chatbot) |
-| 11 | 04 | Project 2 (RAG) + Project 3 (Agent) |
-| 12 | 04 | Project 4 (Fine-tune) + polish |
-
----
-
-## License & Contributing
-
-**License**: MIT — free to use, modify, and share. See [LICENSE](LICENSE).
-
-**Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md). All contributions welcome, from typo fixes to full module additions. Every notebook has a CI test that validates it runs end-to-end — make sure your contribution passes before submitting.
+**Author:** Mohamad Al-Ashmar · **Live site:** https://m0-ar.github.io/LLM-From-Zero-to-Hero/ · **Questions:** [open an issue](https://github.com/M0-AR/LLM-From-Zero-to-Hero/issues/new/choose)
