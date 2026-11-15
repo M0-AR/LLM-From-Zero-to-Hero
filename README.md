@@ -8,7 +8,6 @@
 [![Questions](https://img.shields.io/badge/quiz-30_explained-22d3ee?style=flat-square)](demo/quiz.html)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![MIT License](https://img.shields.io/badge/license-MIT-3fb950?style=flat-square)](LICENSE)
-[![Notebook CI](https://github.com/M0-AR/LLM-From-Zero-to-Hero/actions/workflows/test-notebooks.yml/badge.svg)](https://github.com/M0-AR/LLM-From-Zero-to-Hero/actions/workflows/test-notebooks.yml)
 [![Release](https://img.shields.io/github/v/release/M0-AR/LLM-From-Zero-to-Hero?style=flat-square&color=7c5cff)](https://github.com/M0-AR/LLM-From-Zero-to-Hero/releases)
 
 [![Open the live showcase](assets/img/social-preview.png)](https://m0-ar.github.io/LLM-From-Zero-to-Hero/)
